@@ -896,14 +896,48 @@
                 .trim();
         }
 
-        // 強化容錯 JSON 解析（支援去除 Markdown 標記與修復未跳脫換行符）
+        // 將模型偶發雙重跳脫的字面 \n、\\n 或 \r\n 統一轉換成真正的換行符號
+        function normalizeLineBreaks(str) {
+            if (typeof str !== 'string') return '';
+            return str
+                .replace(/\\+r\\+n/g, '\n')
+                .replace(/\\+n/g, '\n')
+                .replace(/\\+r/g, '\n')
+                .replace(/\r\n/g, '\n')
+                .replace(/\r/g, '\n');
+        }
+
+        // 清理單篇回傳物件中的所有換行格式，避免畫面出現字面上的 \n
+        function normalizeParsedItem(item) {
+            if (!item || typeof item !== 'object') return item;
+            if (typeof item.angleTitle === 'string') {
+                item.angleTitle = normalizeLineBreaks(item.angleTitle).replace(/\n+/g, ' ').trim();
+            }
+            if (typeof item.coreIdea === 'string') {
+                item.coreIdea = normalizeLineBreaks(item.coreIdea).replace(/\n+/g, ' ').trim();
+            }
+            if (typeof item.fullEssay === 'string') {
+                item.fullEssay = normalizeLineBreaks(item.fullEssay).trim();
+            }
+            if (Array.isArray(item.outlineSections)) {
+                item.outlineSections = item.outlineSections.map(sec => ({
+                    ...sec,
+                    paragraphTitle: normalizeLineBreaks(sec?.paragraphTitle || '').replace(/\n+/g, ' ').trim(),
+                    guidePoints: normalizeLineBreaks(sec?.guidePoints || '').trim()
+                }));
+            }
+            return item;
+        }
+
+        // 安全解析回傳 JSON（相容 Markdown 程式碼區塊與未跳脫換行字元）
         function safeParseJSON(rawText) {
             if (!rawText || typeof rawText !== 'string') {
-                throw new Error('模型回傳內容為空');
+                throw new Error('回傳內容為空');
             }
             let cleaned = rawText.trim();
-            if (cleaned.startsWith('```')) {
-                cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+            const codeFence = '`'.repeat(3);
+            if (cleaned.startsWith(codeFence)) {
+                cleaned = cleaned.replace(/^`{3}(?:json)?\s*/i, '').replace(/\s*`{3}$/, '').trim();
             }
 
             const tryParse = (str) => {
@@ -1127,11 +1161,11 @@
                 properties: {
                     fullEssay: {
                         type: "STRING",
-                        description: `完整的台灣繁體中文範文，段落間以換行符號 \\n 分隔，總字數（含標點）精準貼近 ${wordCount} 字`
+                        description: `完整的台灣繁體中文範文，分成 3 到 4 個自然段落並直接換行分段（請勿輸出字面上的反斜線與 n），總字數（含標點）精準貼近 ${wordCount} 字`
                     }
                 },
                 required: ["fullEssay"],
-                instruction: `請直接寫出完整範文（fullEssay），分 3～4 段（段落間以換行分隔），語氣自然貼近該年級小朋友，總字數（含標點符號）盡量貼近 ${wordCount} 字。`
+                instruction: `請直接寫出完整範文（fullEssay），分成 3～4 段並直接換行分段，切勿在內文中輸出「\\n」字元；語氣自然貼近該年級小朋友，總字數（含標點符號）盡量貼近 ${wordCount} 字。`
             };
         }
 
@@ -1275,7 +1309,7 @@
                 try {
                     const result = await callGeminiWithFallback(payload, signal);
                     const rawText = extractGeminiText(result);
-                    const parsed = safeParseJSON(rawText);
+                    const parsed = normalizeParsedItem(safeParseJSON(rawText));
                     if (!parsed || !parsed.angleTitle || !hasModeData(parsed, mode)) {
                         throw new Error('回傳欄位不完整');
                     }
@@ -1345,7 +1379,7 @@
                 try {
                     const result = await callGeminiWithFallback(payload, null);
                     const rawText = extractGeminiText(result);
-                    const parsed = safeParseJSON(rawText);
+                    const parsed = normalizeParsedItem(safeParseJSON(rawText));
                     if (!parsed || !hasModeData(parsed, targetMode)) {
                         throw new Error('轉換欄位不完整');
                     }
@@ -1378,7 +1412,7 @@
             };
 
             const result = await callGeminiWithFallback(payload, signal);
-            return extractGeminiText(result);
+            return normalizeLineBreaks(extractGeminiText(result));
         }
 
         // 取消正在進行中的生成
@@ -2071,9 +2105,10 @@
             }
             // 模式 3：完整範文
             else if (mode === 'full' && item.fullEssay) {
-                const paragraphs = item.fullEssay.split(/\n+/).map(p => p.trim()).filter(Boolean);
+                const cleanEssay = normalizeLineBreaks(item.fullEssay);
+                const paragraphs = cleanEssay.split(/\n+/).map(p => p.trim()).filter(Boolean);
                 // 計算含標點符號之實際字數（台灣作文稿紙標準）
-                const charCount = item.fullEssay.replace(/\s+/g, '').length;
+                const charCount = cleanEssay.replace(/\s+/g, '').length;
                 const supportsSpeech = ('speechSynthesis' in window);
 
                 html += `
@@ -2146,7 +2181,8 @@
 
             try {
                 window.speechSynthesis.cancel();
-                const utterance = new SpeechSynthesisUtterance(`${state.generatedData.topic}。${item.fullEssay}`);
+                const cleanEssay = normalizeLineBreaks(item.fullEssay).replace(/\n+/g, ' ');
+                const utterance = new SpeechSynthesisUtterance(`${state.generatedData.topic}。${cleanEssay}`);
                 utterance.lang = 'zh-TW';
                 utterance.rate = 0.92; // 稍微放慢語速，讓小朋友聽得更清楚
 
@@ -2210,7 +2246,7 @@
                     }
                 });
             } else if (mode === 'full' && item.fullEssay) {
-                text += `${item.fullEssay}\n`;
+                text += `${normalizeLineBreaks(item.fullEssay).trim()}\n`;
             }
             if (item.highlightTips && item.highlightTips.length) {
                 text += `\n★ 寫作小秘訣：\n- ${item.highlightTips.join('\n- ')}\n`;
@@ -2464,7 +2500,7 @@
 
         // 安全渲染 Markdown（即使外部 marked 套件離線也能正常排版）
         function renderSafeMarkdown(mdText) {
-            const safeSource = escapeHtml(mdText || '');
+            const safeSource = escapeHtml(normalizeLineBreaks(mdText || ''));
             if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
                 return marked.parse(safeSource);
             }
