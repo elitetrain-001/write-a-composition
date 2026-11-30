@@ -2,17 +2,23 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>作文魔法小幫手 ✨ 老師與家長的寫作神隊友</title>
-    <!-- 引入 Tailwind CSS -->
+    <!-- 保持標準響應式視口，允許長輩或家長視需要縮放字體 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#FF9F43">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="作文魔法小幫手">
+    <title>作文魔法小幫手 ✨ 安親班老師與家長的寫作神隊友</title>
+
+    <!-- 引入 Tailwind CSS (v3 CDN) -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 引入 Google Fonts 圓體字型，增加可愛親和力 -->
+    <!-- 引入圓潤親切的繁體中文字型 -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
-    <!-- 引入 FontAwesome 圖示 -->
+    <!-- 引入 FontAwesome 圖示庫 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- 引入 Marked.js 用於解析 Markdown 輸出 -->
+    <!-- 引入 Marked.js 解析教學分析 Markdown -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
     <script>
@@ -41,6 +47,7 @@
             }
         }
     </script>
+
     <style>
         body {
             background-color: #FFFDF7;
@@ -49,14 +56,27 @@
             background-position: 0 0, 16px 16px;
             color: #4A3B32;
             -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
         }
 
-        /* 可愛按鈕點擊效果 */
-        .btn-bounce:active {
-            transform: translateY(3px);
+        /* 可愛按鈕回彈觸感 */
+        .btn-bounce {
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.2s ease;
+        }
+        .btn-bounce:active:not(:disabled) {
+            transform: translateY(2px);
         }
 
-        /* 自訂捲軸 */
+        /* 隱藏橫向分頁捲軸，維持手機畫面整潔 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* 自訂美化捲軸 */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -70,172 +90,252 @@
             border-radius: 10px;
         }
 
-        /* 心智圖樹狀連線樣式 */
-        .mindmap-node {
-            position: relative;
-            transition: all 0.2s ease;
-        }
+        /* 心智圖樹狀虛線分支 */
         .mindmap-branch {
             border-left: 3px dashed #FF9F43;
-            padding-left: 1rem;
-            margin-left: 0.75rem;
+            padding-left: 0.9rem;
+            margin-left: 0.65rem;
         }
 
-        /* Markdown 內容排版微調 */
+        /* 老師小教室 Markdown 排版 */
         .prose-cute h1, .prose-cute h2, .prose-cute h3 {
-            color: #D97724;
+            color: #B45309;
             font-weight: 900;
-            margin-top: 1rem;
+            margin-top: 1.1rem;
             margin-bottom: 0.5rem;
+            font-size: 1.08em;
+        }
+        .prose-cute h1:first-child, .prose-cute h2:first-child, .prose-cute h3:first-child {
+            margin-top: 0;
         }
         .prose-cute p {
             margin-bottom: 0.75rem;
-            line-height: 1.75;
+            line-height: 1.8;
             text-align: justify;
+        }
+        .prose-cute ul, .prose-cute ol {
+            padding-left: 1.4rem;
+            margin-bottom: 0.75rem;
         }
         .prose-cute ul {
             list-style-type: disc;
-            padding-left: 1.5rem;
-            margin-bottom: 0.75rem;
+        }
+        .prose-cute ol {
+            list-style-type: decimal;
         }
         .prose-cute li {
-            margin-bottom: 0.25rem;
+            margin-bottom: 0.35rem;
+            line-height: 1.75;
+        }
+        .prose-cute strong {
+            color: #9A3412;
+            background: linear-gradient(transparent 65%, #FDE68A 65%);
+            padding: 0 2px;
         }
 
-        /* 浮動動畫 */
+        /* 漂浮微動畫 */
         @keyframes float {
             0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-6px); }
+            50% { transform: translateY(-5px); }
         }
         .animate-float {
             animation: float 3s ease-in-out infinite;
         }
+
+        /* 輕微搖晃提示（例如漏填題目時） */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+
+        /* 字體大小切換層級（方便老師、家長與小朋友閱讀） */
+        .reader-sm { font-size: 0.92rem; line-height: 1.85; }
+        .reader-md { font-size: 1.05rem; line-height: 1.95; }
+        .reader-lg { font-size: 1.22rem; line-height: 2.05; }
+
+        /* 列印 / 存成 PDF 專屬學習單排版 */
+        @media print {
+            body {
+                background: #FFFFFF !important;
+                color: #000000 !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #resultSection {
+                display: block !important;
+                margin-top: 0 !important;
+            }
+            #articleContentCard, #analysisCard {
+                box-shadow: none !important;
+                border: 1.5px solid #D1D5DB !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
     </style>
 </head>
-<body class="min-h-screen pb-12 selection:bg-warmOrange selection:text-white">
+<body class="min-h-screen pb-14 selection:bg-warmOrange selection:text-white">
 
     <!-- 頂部可愛標題列 -->
-    <header class="bg-gradient-to-r from-warmOrange to-cutePink text-white pt-6 pb-8 px-4 rounded-b-[2.5rem] shadow-cute relative overflow-hidden">
-        <!-- 背景裝飾圓圈 -->
-        <div class="absolute -top-6 -left-6 w-24 h-24 bg-white opacity-15 rounded-full"></div>
-        <div class="absolute top-4 right-6 w-16 h-16 bg-yellow-300 opacity-20 rounded-full"></div>
-        
-        <div class="max-w-2xl mx-auto flex items-center justify-between relative z-10">
-            <div class="flex items-center space-x-3">
-                <div class="bg-white text-warmOrange w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shadow-md animate-float">
+    <header class="no-print bg-gradient-to-r from-warmOrange to-cutePink text-white pt-5 pb-9 px-4 rounded-b-[2.5rem] shadow-cute relative overflow-hidden">
+        <!-- 裝飾圓點 -->
+        <div class="absolute -top-6 -left-6 w-24 h-24 bg-white opacity-15 rounded-full pointer-events-none"></div>
+        <div class="absolute top-3 right-8 w-16 h-16 bg-yellow-300 opacity-20 rounded-full pointer-events-none"></div>
+
+        <div class="max-w-2xl mx-auto flex items-center justify-between gap-2 relative z-10">
+            <div class="flex items-center space-x-3 min-w-0">
+                <div class="bg-white text-warmOrange w-12 h-12 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-2xl sm:text-3xl shadow-md animate-float shrink-0">
                     ✏️
                 </div>
-                <div>
-                    <h1 class="text-2xl sm:text-3xl font-black tracking-wide drop-shadow-sm">作文魔法小幫手</h1>
-                    <p class="text-xs sm:text-sm text-yellow-100 font-medium mt-0.5">安親班老師・家長・小朋友的寫作神隊友 ✨</p>
+                <div class="min-w-0">
+                    <h1 class="text-xl sm:text-3xl font-black tracking-wide drop-shadow-sm truncate">作文魔法小幫手</h1>
+                    <p class="text-xs sm:text-sm text-yellow-100 font-medium mt-0.5 truncate">安親班老師・家長・小朋友的寫作神隊友 ✨</p>
                 </div>
             </div>
-            <!-- 歷史紀錄按鈕 -->
-            <button onclick="toggleHistoryModal()" class="bg-white/25 hover:bg-white/35 backdrop-blur-sm text-white px-3 py-2 rounded-2xl text-sm font-bold flex items-center space-x-1.5 transition btn-bounce">
-                <i class="fa-solid fa-clock-rotate-left"></i>
-                <span class="hidden sm:inline">靈感紀錄</span>
-            </button>
+
+            <!-- 右上角工具按鈕 -->
+            <div class="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
+                <button type="button" onclick="toggleApiKeyModal(false)" id="apiKeyStatusBtn" title="設定 Gemini API 金鑰"
+                    class="relative bg-white/25 hover:bg-white/35 backdrop-blur-sm text-white px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center space-x-1.5 btn-bounce min-h-[42px]">
+                    <i class="fa-solid fa-key"></i>
+                    <span class="hidden sm:inline" id="apiKeyBtnLabel">金鑰</span>
+                    <!-- 已設定金鑰小綠點 -->
+                    <span id="apiKeyActiveDot" class="hidden absolute -top-1 -right-1 w-3 h-3 bg-mintGreen border-2 border-white rounded-full"></span>
+                </button>
+                <button type="button" onclick="toggleHistoryModal()" title="查看最近的靈感紀錄"
+                    class="bg-white/25 hover:bg-white/35 backdrop-blur-sm text-white px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center space-x-1.5 btn-bounce min-h-[42px]">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span class="hidden sm:inline">紀錄</span>
+                </button>
+            </div>
         </div>
     </header>
 
     <!-- 主內容區 -->
-    <main class="max-w-2xl mx-auto px-4 -mt-4 relative z-20 space-y-6">
+    <main class="max-w-2xl mx-auto px-3.5 sm:px-4 -mt-5 relative z-20 space-y-6">
 
         <!-- 設定面板卡片 -->
-        <section class="bg-white rounded-[2rem] p-5 sm:p-7 shadow-cute border-4 border-softYellow space-y-6">
-            
-            <!-- 步驟 0: 作文題目 -->
+        <section id="configSection" class="no-print bg-white rounded-[2rem] p-5 sm:p-7 shadow-cute border-4 border-softYellow space-y-6">
+
+            <!-- 題目輸入區 -->
             <div>
-                <label class="flex items-center text-lg font-black text-choco mb-2">
-                    <span class="bg-cutePink text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm mr-2 shadow-sm">題</span>
-                    今天要寫什麼題目呢？
-                </label>
-                <div class="relative">
-                    <input type="text" id="essayTopic" placeholder="例如：難忘的一次旅行、我的媽媽、一件開心的事..." 
-                        class="w-full bg-cream border-2 border-orange-200 focus:border-warmOrange rounded-2xl px-4 py-3.5 text-base font-bold text-choco placeholder-gray-400 focus:outline-none transition">
-                    <button onclick="randomTopic()" title="隨機給個題目靈感" class="absolute right-2.5 top-1/2 -translate-y-1/2 bg-softYellow hover:bg-yellow-200 text-amber-800 px-3 py-1.5 rounded-xl text-xs font-bold transition btn-bounce">
-                        🎲 隨機題目
+                <div class="flex items-center justify-between mb-2">
+                    <label for="essayTopic" class="flex items-center text-base sm:text-lg font-black text-choco">
+                        <span class="bg-cutePink text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm mr-2 shadow-sm shrink-0">題</span>
+                        今天要寫什麼題目呢？
+                    </label>
+                    <button type="button" onclick="randomTopic()"
+                        class="bg-softYellow hover:bg-yellow-200 text-amber-800 px-3 py-1.5 rounded-xl text-xs font-black btn-bounce flex items-center space-x-1">
+                        <span>🎲</span>
+                        <span>隨機題目</span>
                     </button>
+                </div>
+
+                <input type="text" id="essayTopic" placeholder="例如：難忘的一次旅行、我的媽媽、下課十分鐘..."
+                    class="w-full bg-cream border-2 border-orange-200 focus:border-warmOrange rounded-2xl px-4 py-3.5 text-base font-bold text-choco placeholder-gray-400 focus:outline-none transition">
+
+                <!-- 常見熱門題目快捷點選 -->
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar mt-2.5 pb-0.5">
+                    <span class="text-xs font-bold text-gray-400 shrink-0">試試看：</span>
+                    <button type="button" onclick="fillTopic('我的超人媽媽')" class="shrink-0 text-xs font-bold bg-orange-50 hover:bg-orange-100 text-amber-800 px-2.5 py-1 rounded-full transition">我的超人媽媽</button>
+                    <button type="button" onclick="fillTopic('一件令我難忘的事')" class="shrink-0 text-xs font-bold bg-orange-50 hover:bg-orange-100 text-amber-800 px-2.5 py-1 rounded-full transition">一件難忘的事</button>
+                    <button type="button" onclick="fillTopic('下課十分鐘')" class="shrink-0 text-xs font-bold bg-orange-50 hover:bg-orange-100 text-amber-800 px-2.5 py-1 rounded-full transition">下課十分鐘</button>
+                    <button type="button" onclick="fillTopic('那一次，我學會了勇敢')" class="shrink-0 text-xs font-bold bg-orange-50 hover:bg-orange-100 text-amber-800 px-2.5 py-1 rounded-full transition">學會勇敢</button>
+                </div>
+
+                <!-- 選填：補充小朋友的想法或生活素材 -->
+                <div class="mt-3">
+                    <button type="button" onclick="toggleExtraNote()" class="text-xs font-bold text-sky-600 hover:text-sky-800 flex items-center space-x-1">
+                        <i id="extraNoteArrow" class="fa-solid fa-circle-plus"></i>
+                        <span>補充小朋友的想法或素材（選填，例如：想寫去動物園看企鵝）</span>
+                    </button>
+                    <div id="extraNoteBox" class="hidden mt-2">
+                        <input type="text" id="extraNoteInput" placeholder="例如：想加入騎腳踏車跌倒後自己爬起來的經驗..."
+                            class="w-full bg-sky-50/50 border-2 border-sky-200 focus:border-skyBlue rounded-xl px-3.5 py-2.5 text-sm font-medium text-choco placeholder-gray-400 focus:outline-none transition">
+                    </div>
                 </div>
             </div>
 
             <!-- 步驟 1: 選擇年級 -->
             <div>
-                <label class="flex items-center text-lg font-black text-choco mb-2.5">
-                    <span class="bg-warmOrange text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm mr-2 shadow-sm">1</span>
+                <label class="flex items-center text-base sm:text-lg font-black text-choco mb-2.5">
+                    <span class="bg-warmOrange text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm mr-2 shadow-sm shrink-0">1</span>
                     選擇小朋友的年級
                 </label>
-                
-                <!-- 國小區 -->
-                <div class="mb-2">
+
+                <!-- 國小 1~6 年級 -->
+                <div class="mb-3">
                     <span class="text-xs font-bold text-amber-700 bg-softYellow px-2.5 py-0.5 rounded-lg inline-block mb-2">🎒 國小階段</span>
-                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2" id="elementaryGrades">
-                        <!-- 由 JS 動態生成 1~6 年級按鈕 -->
-                    </div>
+                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2" id="elementaryGrades"></div>
                 </div>
-                
-                <!-- 國中區 -->
+
+                <!-- 國中 1~3 年級 -->
                 <div>
                     <span class="text-xs font-bold text-sky-700 bg-sky-100 px-2.5 py-0.5 rounded-lg inline-block mb-2">📚 國中階段</span>
-                    <div class="grid grid-cols-3 gap-2" id="juniorHighGrades">
-                        <!-- 由 JS 動態生成 國1~國3 按鈕 -->
-                    </div>
+                    <div class="grid grid-cols-3 gap-2" id="juniorHighGrades"></div>
                 </div>
             </div>
 
             <!-- 步驟 2: 填寫作文字數 -->
             <div>
-                <label class="flex items-center text-lg font-black text-choco mb-2">
-                    <span class="bg-mintGreen text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm mr-2 shadow-sm">2</span>
+                <label for="wordCount" class="flex items-center text-base sm:text-lg font-black text-choco mb-2">
+                    <span class="bg-mintGreen text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm mr-2 shadow-sm shrink-0">2</span>
                     需要寫多少字呢？
                 </label>
-                <div class="flex flex-wrap items-center gap-2">
-                    <div class="relative flex-1 min-w-[140px]">
-                        <input type="number" id="wordCount" value="300" min="50" max="3000" step="50"
+                <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                    <div class="relative flex-1">
+                        <input type="number" id="wordCount" value="300" min="50" max="2000" step="50" inputmode="numeric"
+                            oninput="state.userEditedWordCount = true"
                             class="w-full bg-cream border-2 border-emerald-200 focus:border-mintGreen rounded-2xl px-4 py-3 text-lg font-black text-choco focus:outline-none">
-                        <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-500">字左右</span>
+                        <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-500 pointer-events-none">字左右</span>
                     </div>
                     <!-- 快捷字數按鈕 -->
-                    <div class="flex gap-1.5 flex-wrap">
-                        <button type="button" onclick="setWordCount(100)" class="px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs transition btn-bounce">100字(短文)</button>
-                        <button type="button" onclick="setWordCount(300)" class="px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs transition btn-bounce">300字</button>
-                        <button type="button" onclick="setWordCount(500)" class="px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs transition btn-bounce">500字</button>
-                        <button type="button" onclick="setWordCount(600)" class="px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs transition btn-bounce">600字(會考)</button>
+                    <div class="grid grid-cols-4 sm:flex gap-1.5">
+                        <button type="button" onclick="setWordCount(100)" class="px-2.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs btn-bounce">100字<span class="hidden sm:inline">(短文)</span></button>
+                        <button type="button" onclick="setWordCount(300)" class="px-2.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs btn-bounce">300字</button>
+                        <button type="button" onclick="setWordCount(500)" class="px-2.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs btn-bounce">500字</button>
+                        <button type="button" onclick="setWordCount(600)" class="px-2.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-xs btn-bounce">600字<span class="hidden sm:inline">(會考)</span></button>
                     </div>
                 </div>
             </div>
 
             <!-- 步驟 3: 呈現模式 -->
             <div>
-                <label class="flex items-center text-lg font-black text-choco mb-2.5">
-                    <span class="bg-skyBlue text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm mr-2 shadow-sm">3</span>
+                <label class="flex items-center text-base sm:text-lg font-black text-choco mb-2.5">
+                    <span class="bg-skyBlue text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm mr-2 shadow-sm shrink-0">3</span>
                     選擇呈現模式
                 </label>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="modeSelector">
                     <button type="button" onclick="selectMode('mindmap')" data-mode="mindmap"
-                        class="mode-btn flex sm:flex-col items-center justify-start sm:justify-center p-3.5 rounded-2xl border-2 border-sky-200 bg-sky-50/50 text-choco transition btn-bounce">
+                        class="mode-btn flex sm:flex-col items-center justify-start sm:justify-center p-3.5 rounded-2xl border-2 border-sky-200 bg-sky-50/50 text-choco btn-bounce">
                         <span class="text-2xl sm:text-3xl mr-3 sm:mr-0 sm:mb-1">🧠</span>
                         <div class="text-left sm:text-center">
                             <div class="font-black text-base">心智圖發想</div>
-                            <div class="text-xs text-gray-500">樹狀延伸聯想關鍵字</div>
+                            <div class="mode-sub text-xs text-gray-500">樹狀延伸聯想關鍵字</div>
                         </div>
                     </button>
 
                     <button type="button" onclick="selectMode('outline')" data-mode="outline"
-                        class="mode-btn flex sm:flex-col items-center justify-start sm:justify-center p-3.5 rounded-2xl border-2 border-sky-200 bg-sky-50/50 text-choco transition btn-bounce">
+                        class="mode-btn flex sm:flex-col items-center justify-start sm:justify-center p-3.5 rounded-2xl border-2 border-sky-200 bg-sky-50/50 text-choco btn-bounce">
                         <span class="text-2xl sm:text-3xl mr-3 sm:mr-0 sm:mb-1">📝</span>
                         <div class="text-left sm:text-center">
                             <div class="font-black text-base">段落大綱</div>
-                            <div class="text-xs text-gray-500">起承轉合與好詞佳句</div>
+                            <div class="mode-sub text-xs text-gray-500">起承轉合與好詞佳句</div>
                         </div>
                     </button>
 
                     <button type="button" onclick="selectMode('full')" data-mode="full"
-                        class="mode-btn flex sm:flex-col items-center justify-start sm:justify-center p-3.5 rounded-2xl border-2 border-skyBlue bg-skyBlue text-white shadow-md transition btn-bounce">
+                        class="mode-btn flex sm:flex-col items-center justify-start sm:justify-center p-3.5 rounded-2xl border-2 border-skyBlue bg-skyBlue text-white shadow-md btn-bounce">
                         <span class="text-2xl sm:text-3xl mr-3 sm:mr-0 sm:mb-1">📖</span>
                         <div class="text-left sm:text-center">
                             <div class="font-black text-base">完整範文</div>
-                            <div class="text-xs text-sky-100">直接依字數產出作文</div>
+                            <div class="mode-sub text-xs text-sky-100">直接依字數產出作文</div>
                         </div>
                     </button>
                 </div>
@@ -243,46 +343,50 @@
 
             <!-- 步驟 4: 產出篇數 -->
             <div>
-                <label class="flex items-center text-lg font-black text-choco mb-2.5">
-                    <span class="bg-softPurple text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm mr-2 shadow-sm">4</span>
-                    要提供幾篇不同的切入角度？
+                <label class="flex items-center text-base sm:text-lg font-black text-choco mb-2.5">
+                    <span class="bg-softPurple text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm mr-2 shadow-sm shrink-0">4</span>
+                    要產出幾篇不同的切入角度？
                 </label>
                 <div class="grid grid-cols-4 gap-2" id="countSelector">
                     <button type="button" onclick="selectCount(3)" data-count="3"
-                        class="count-btn py-3 rounded-2xl border-2 border-softPurple bg-softPurple text-white font-black text-base shadow-sm transition btn-bounce">
+                        class="count-btn py-3 rounded-2xl border-2 border-softPurple bg-softPurple text-white font-black text-sm sm:text-base shadow-sm btn-bounce">
                         3 篇
                     </button>
                     <button type="button" onclick="selectCount(4)" data-count="4"
-                        class="count-btn py-3 rounded-2xl border-2 border-purple-200 bg-purple-50/50 text-choco font-black text-base transition btn-bounce">
+                        class="count-btn py-3 rounded-2xl border-2 border-purple-200 bg-purple-50/50 text-choco font-black text-sm sm:text-base btn-bounce">
                         4 篇
                     </button>
                     <button type="button" onclick="selectCount(5)" data-count="5"
-                        class="count-btn py-3 rounded-2xl border-2 border-purple-200 bg-purple-50/50 text-choco font-black text-base transition btn-bounce">
+                        class="count-btn py-3 rounded-2xl border-2 border-purple-200 bg-purple-50/50 text-choco font-black text-sm sm:text-base btn-bounce">
                         5 篇
                     </button>
                     <button type="button" onclick="selectCount('other')" data-count="other"
-                        class="count-btn py-3 rounded-2xl border-2 border-purple-200 bg-purple-50/50 text-choco font-black text-base transition btn-bounce">
+                        class="count-btn py-3 rounded-2xl border-2 border-purple-200 bg-purple-50/50 text-choco font-black text-sm sm:text-base btn-bounce">
                         其他
                     </button>
                 </div>
-                <!-- 自訂篇數輸入框 (預設隱藏) -->
-                <div id="customCountContainer" class="hidden mt-3 flex items-center bg-purple-50 p-3 rounded-2xl border-2 border-purple-200">
-                    <span class="text-sm font-bold text-purple-800 mr-3">請輸入篇數 (1~8篇)：</span>
-                    <input type="number" id="customCountInput" value="2" min="1" max="8"
-                        class="w-24 bg-white border-2 border-purple-300 rounded-xl px-3 py-1.5 text-center font-black text-choco focus:outline-none focus:border-softPurple">
-                    <span class="text-sm font-bold text-purple-800 ml-2">篇</span>
+
+                <!-- 自訂篇數加減器 (點選「其他」時展開) -->
+                <div id="customCountContainer" class="hidden mt-3 flex items-center justify-between bg-purple-50 p-3 rounded-2xl border-2 border-purple-200">
+                    <span class="text-sm font-bold text-purple-900">自訂產出篇數 (1～8 篇)：</span>
+                    <div class="flex items-center space-x-2">
+                        <button type="button" onclick="adjustCustomCount(-1)" class="w-9 h-9 rounded-xl bg-white border-2 border-purple-300 text-purple-700 font-black text-lg flex items-center justify-center btn-bounce">−</button>
+                        <input type="number" id="customCountInput" value="2" min="1" max="8" inputmode="numeric"
+                            class="w-16 bg-white border-2 border-purple-300 rounded-xl py-1.5 text-center font-black text-choco focus:outline-none focus:border-softPurple">
+                        <button type="button" onclick="adjustCustomCount(1)" class="w-9 h-9 rounded-xl bg-white border-2 border-purple-300 text-purple-700 font-black text-lg flex items-center justify-center btn-bounce">+</button>
+                    </div>
                 </div>
             </div>
 
-            <!-- 步驟 5: 寫作大綱構思分析開關 -->
-            <div class="bg-softYellow/60 border-2 border-amber-200 rounded-2xl p-4 flex items-center justify-between">
-                <div class="pr-3">
-                    <div class="flex items-center font-black text-choco text-base">
-                        <span class="bg-amber-500 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs mr-2">5</span>
+            <!-- 步驟 5: 寫作構思教學分析開關 -->
+            <div class="bg-softYellow/60 border-2 border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div>
+                    <div class="flex items-center font-black text-choco text-sm sm:text-base">
+                        <span class="bg-amber-500 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs mr-2 shrink-0">5</span>
                         附帶「作文構思教學分析」💡
                     </div>
                     <p class="text-xs text-amber-800 mt-1 leading-relaxed">
-                        解析這類題目該怎麼審題、如何構思大綱，幫助小朋友真正學會寫作技巧！
+                        解析這類題目該怎麼審題、如何構思起承轉合大綱，真正增進孩子的寫作能力！
                     </p>
                 </div>
                 <label class="relative inline-flex items-center cursor-pointer shrink-0">
@@ -291,212 +395,433 @@
                 </label>
             </div>
 
-            <!-- 生成按鈕 -->
-            <button id="generateBtn" onclick="generateEssayHelper()"
-                class="w-full bg-gradient-to-r from-warmOrange to-orange-500 hover:from-orange-500 hover:to-warmOrange text-white font-black text-xl py-4 rounded-2xl shadow-cute-btn active:shadow-cute-btn-active transition flex items-center justify-center space-x-2 btn-bounce">
+            <!-- 主要生成按鈕 -->
+            <button type="button" id="generateBtn" onclick="generateEssayHelper()"
+                class="w-full bg-gradient-to-r from-warmOrange to-orange-500 hover:from-orange-500 hover:to-warmOrange text-white font-black text-lg sm:text-xl py-4 rounded-2xl shadow-cute-btn active:shadow-cute-btn-active flex items-center justify-center space-x-2 btn-bounce">
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
                 <span>開始施展寫作魔法！</span>
             </button>
         </section>
 
-        <!-- 載入中動畫區塊 -->
-        <section id="loadingSection" class="hidden bg-white rounded-[2rem] p-8 shadow-cute border-4 border-skyBlue text-center space-y-4">
+        <!-- 載入進度區塊 (含即時百分比與取消按鈕) -->
+        <section id="loadingSection" class="no-print hidden bg-white rounded-[2rem] p-6 sm:p-8 shadow-cute border-4 border-skyBlue text-center space-y-4">
             <div class="inline-block text-5xl animate-bounce">🦉</div>
-            <h3 class="text-xl font-black text-choco">貓頭鷹老師正在為您準備寫作靈感...</h3>
-            <p class="text-sm text-gray-500 font-medium" id="loadingTip">正在根據年級調整詞彙難易度與段落結構 ✨</p>
-            <div class="w-full bg-gray-100 rounded-full h-3 max-w-md mx-auto overflow-hidden">
-                <div class="bg-gradient-to-r from-skyBlue via-mintGreen to-warmOrange h-3 rounded-full animate-pulse w-full"></div>
+            <div>
+                <h3 class="text-lg sm:text-xl font-black text-choco" id="loadingTitle">貓頭鷹老師正在施展寫作魔法...</h3>
+                <p class="text-xs sm:text-sm text-gray-500 font-bold mt-1" id="loadingTip">正在依照年級調整詞彙難易度與段落結構 ✨</p>
             </div>
+
+            <!-- 真實進度條 -->
+            <div class="max-w-md mx-auto space-y-1.5">
+                <div class="w-full bg-sky-100 rounded-full h-4 overflow-hidden p-0.5">
+                    <div id="loadingProgressBar" class="bg-gradient-to-r from-skyBlue via-mintGreen to-warmOrange h-full rounded-full transition-all duration-500" style="width: 10%;"></div>
+                </div>
+                <div class="flex justify-between text-xs font-bold text-sky-700 px-1">
+                    <span id="loadingStepText">準備開始...</span>
+                    <span id="loadingPercentText">10%</span>
+                </div>
+            </div>
+
+            <button type="button" onclick="cancelGeneration()" class="text-xs font-bold text-gray-400 hover:text-red-500 px-4 py-2 rounded-xl hover:bg-red-50 transition">
+                <i class="fa-regular fa-circle-xmark mr-1"></i>取消本次生成
+            </button>
         </section>
 
         <!-- 結果展示區 -->
-        <section id="resultSection" class="hidden space-y-6">
+        <section id="resultSection" class="hidden space-y-5">
+
             <!-- 結果頂部操作列 -->
-            <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-5 py-3.5 rounded-2xl shadow-sm border-2 border-orange-100">
-                <div class="flex items-center space-x-2">
-                    <span class="text-2xl">🎉</span>
-                    <div>
-                        <h2 class="font-black text-choco text-lg" id="resultHeaderTitle">寫作魔法完成！</h2>
-                        <p class="text-xs text-gray-500 font-bold" id="resultHeaderMeta"></p>
+            <div class="bg-white px-4 sm:px-5 py-4 rounded-2xl shadow-sm border-2 border-orange-100 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center space-x-2.5 min-w-0">
+                        <span class="text-2xl shrink-0">🎉</span>
+                        <div class="min-w-0">
+                            <h2 class="font-black text-choco text-base sm:text-lg break-words" id="resultHeaderTitle">題目</h2>
+                            <p class="text-xs text-gray-500 font-bold mt-0.5" id="resultHeaderMeta"></p>
+                        </div>
+                    </div>
+
+                    <!-- 字體大小調節 (A- / A+) -->
+                    <div class="no-print flex items-center bg-cream border border-orange-200 rounded-xl p-1 shrink-0">
+                        <button type="button" onclick="changeFontSize(-1)" title="縮小字體" class="px-2 py-1 text-xs font-black text-choco hover:bg-softYellow rounded-lg transition">A-</button>
+                        <span class="text-xs text-orange-300">|</span>
+                        <button type="button" onclick="changeFontSize(1)" title="放大字體" class="px-2 py-1 text-xs font-black text-choco hover:bg-softYellow rounded-lg transition">A+</button>
                     </div>
                 </div>
-                <button onclick="copyAllContent()" class="bg-mintGreen hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-sm font-black shadow-sm flex items-center space-x-1.5 transition btn-bounce">
-                    <i class="fa-regular fa-copy"></i>
-                    <span>複製全部內容</span>
-                </button>
+
+                <!-- 快捷動作列：複製、分享給家長/LINE、列印學習單 -->
+                <div class="no-print flex flex-wrap gap-2 pt-1 border-t border-orange-50">
+                    <button type="button" onclick="copyAllContent()" class="flex-1 min-w-[110px] bg-mintGreen hover:bg-emerald-500 text-white px-3 py-2.5 rounded-xl text-xs sm:text-sm font-black shadow-sm flex items-center justify-center space-x-1.5 btn-bounce">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>複製全部</span>
+                    </button>
+                    <button type="button" onclick="shareContent()" class="flex-1 min-w-[110px] bg-skyBlue hover:bg-blue-500 text-white px-3 py-2.5 rounded-xl text-xs sm:text-sm font-black shadow-sm flex items-center justify-center space-x-1.5 btn-bounce">
+                        <i class="fa-solid fa-share-nodes"></i>
+                        <span>分享給 LINE</span>
+                    </button>
+                    <button type="button" onclick="window.print()" class="bg-softYellow hover:bg-yellow-200 text-amber-900 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center space-x-1.5 btn-bounce">
+                        <i class="fa-solid fa-print"></i>
+                        <span class="hidden sm:inline">列印 / PDF</span>
+                        <span class="sm:hidden">列印</span>
+                    </button>
+                </div>
             </div>
 
             <!-- 篇數切換分頁標籤 (Tabs) -->
-            <div class="flex overflow-x-auto gap-2 pb-1 no-scrollbar" id="articleTabs">
-                <!-- 由 JS 動態生成第 1 篇、第 2 篇... -->
-            </div>
+            <div class="no-print flex overflow-x-auto gap-2 pb-1 no-scrollbar" id="articleTabs"></div>
 
             <!-- 單篇內容顯示卡片 -->
-            <div id="articleContentCard" class="bg-white rounded-[2rem] p-6 sm:p-8 shadow-cute border-4 border-sky-100 space-y-4">
-                <!-- 動態渲染心智圖 / 大綱 / 作文 -->
-            </div>
+            <div id="articleContentCard" class="bg-white rounded-[2rem] p-5 sm:p-8 shadow-cute border-4 border-sky-100 space-y-4"></div>
 
             <!-- 構思大綱教學分析卡片 (若開啟則顯示) -->
-            <div id="analysisCard" class="hidden bg-gradient-to-br from-amber-50 to-orange-50 rounded-[2rem] p-6 sm:p-8 shadow-cute border-4 border-amber-200 space-y-4">
-                <div class="flex items-center space-x-2.5 border-b-2 border-amber-200/70 pb-3">
-                    <span class="text-3xl">🧑‍🏫</span>
+            <div id="analysisCard" class="hidden bg-gradient-to-br from-amber-50 to-orange-50 rounded-[2rem] p-5 sm:p-8 shadow-cute border-4 border-amber-200 space-y-4">
+                <div class="flex items-center space-x-3 border-b-2 border-amber-200/70 pb-3">
+                    <span class="text-3xl shrink-0">🧑‍🏫</span>
                     <div>
-                        <h3 class="text-xl font-black text-amber-900">老師的「構思大綱」小教室</h3>
-                        <p class="text-xs text-amber-700 font-bold">學會這招，下次遇到類似題目就會自己寫囉！</p>
+                        <h3 class="text-lg sm:text-xl font-black text-amber-900">老師的「構思大綱」小教室</h3>
+                        <p class="text-xs text-amber-700 font-bold">帶孩子看懂這三步，下次遇到類似題目就能自己寫出來！</p>
                     </div>
                 </div>
-                <div id="analysisContent" class="prose-cute text-choco text-sm sm:text-base leading-relaxed">
-                    <!-- 動態渲染教學分析 -->
-                </div>
+                <div id="analysisContent" class="prose-cute text-choco reader-md"></div>
+            </div>
+
+            <!-- 底部貼心操作：換模式或寫新題目 -->
+            <div class="no-print flex flex-wrap justify-center gap-2.5 pt-2">
+                <button type="button" onclick="scrollToConfig()" class="bg-white hover:bg-softYellow text-choco border-2 border-orange-200 px-5 py-3 rounded-2xl text-sm font-black shadow-sm flex items-center space-x-1.5 btn-bounce">
+                    <i class="fa-solid fa-rotate-left text-warmOrange"></i>
+                    <span>修改條件 / 換個呈現模式</span>
+                </button>
             </div>
         </section>
 
     </main>
 
-    <!-- 自訂提示訊息框 (取代 alert) -->
-    <div id="toastMessage" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-choco text-white px-6 py-3 rounded-full shadow-xl font-bold text-sm flex items-center space-x-2 opacity-0 pointer-events-none transition-all duration-300 z-50 max-w-[90vw] text-center">
-        <span id="toastIcon">✨</span>
-        <span id="toastText">提示訊息</span>
+    <!-- 頁尾小祝福 -->
+    <footer class="no-print max-w-2xl mx-auto px-4 mt-10 text-center text-xs text-gray-400 font-medium space-y-1">
+        <p>💛 獻給辛苦陪伴孩子成長的安親班老師與家長</p>
+        <p>小提示：點擊手機瀏覽器的「分享 → 加入主畫面」，就能像 App 一樣隨時開啟喔！</p>
+    </footer>
+
+    <!-- 自訂柔和提示框 (Toast，完全不使用瀏覽器 alert) -->
+    <div id="toastMessage" class="no-print fixed bottom-6 left-1/2 -translate-x-1/2 bg-choco text-white px-5 py-3 rounded-2xl shadow-xl font-bold text-sm flex items-center space-x-2 opacity-0 pointer-events-none transition-all duration-300 z-50 max-w-[92vw]">
+        <span id="toastIcon" class="shrink-0">✨</span>
+        <span id="toastText" class="leading-snug">提示訊息</span>
     </div>
 
     <!-- 歷史紀錄彈窗 -->
-    <div id="historyModal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-[2rem] w-full max-w-lg max-h-[80vh] flex flex-col shadow-2xl border-4 border-softYellow overflow-hidden">
-            <div class="bg-warmOrange text-white px-6 py-4 flex items-center justify-between">
+    <div id="historyModal" class="no-print fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="closeModalOnBackdrop(event, 'historyModal')">
+        <div class="bg-white rounded-[2rem] w-full max-w-lg max-h-[82vh] flex flex-col shadow-2xl border-4 border-softYellow overflow-hidden">
+            <div class="bg-warmOrange text-white px-5 py-4 flex items-center justify-between">
                 <h3 class="font-black text-lg flex items-center"><i class="fa-solid fa-book-bookmark mr-2"></i> 最近的寫作靈感紀錄</h3>
-                <button onclick="toggleHistoryModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
+                <button type="button" onclick="toggleHistoryModal()" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <div id="historyList" class="p-5 overflow-y-auto space-y-3 flex-1">
-                <!-- 歷史紀錄列表 -->
-            </div>
+            <div id="historyList" class="p-4 sm:p-5 overflow-y-auto space-y-3 flex-1"></div>
             <div class="p-4 bg-cream border-t border-orange-100 flex justify-between items-center">
-                <button onclick="clearHistory()" class="text-xs text-red-500 hover:text-red-700 font-bold px-3 py-1.5 rounded-lg hover:bg-red-50 transition">
-                    <i class="fa-solid fa-trash-can mr-1"></i>清空紀錄
+                <button type="button" id="clearHistoryBtn" onclick="handleClearHistoryClick()" class="text-xs text-red-500 hover:text-red-700 font-bold px-3 py-2 rounded-xl hover:bg-red-50 transition">
+                    <i class="fa-solid fa-trash-can mr-1"></i><span>清空全部紀錄</span>
                 </button>
-                <button onclick="toggleHistoryModal()" class="bg-choco text-white px-5 py-2 rounded-xl text-sm font-bold">關閉</button>
+                <button type="button" onclick="toggleHistoryModal()" class="bg-choco text-white px-5 py-2 rounded-xl text-sm font-bold btn-bounce">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- API 金鑰設定彈窗 (若在獨立網頁環境遇到權限不足時，溫柔引導設定免費金鑰) -->
+    <div id="apiKeyModal" class="no-print fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="closeModalOnBackdrop(event, 'apiKeyModal')">
+        <div class="bg-white rounded-[2rem] w-full max-w-md flex flex-col shadow-2xl border-4 border-skyBlue overflow-hidden">
+            <div class="bg-skyBlue text-white px-5 py-4 flex items-center justify-between">
+                <h3 class="font-black text-lg flex items-center"><i class="fa-solid fa-key mr-2"></i> 魔法能量金鑰設定</h3>
+                <button type="button" onclick="toggleApiKeyModal(false)" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 sm:p-6 space-y-4">
+                <div id="apiKeyAlertBanner" class="hidden bg-amber-50 border-2 border-amber-200 rounded-2xl p-3.5 text-xs text-amber-900 font-bold leading-relaxed">
+                    💡 目前環境需要填入 <b>Google Gemini API Key</b> 才能啟動 AI 生成喔！只要免費申請一次並貼上，之後在手機上都能永久順暢使用。
+                </div>
+                <p class="text-xs sm:text-sm text-gray-600 leading-relaxed font-medium">
+                    您的金鑰只會安全儲存在目前這台手機/電腦的瀏覽器裡，不會上傳給任何第三方。
+                </p>
+                <div>
+                    <label for="customApiKeyInput" class="block text-xs font-black text-choco mb-1.5">Google Gemini API Key：</label>
+                    <div class="relative">
+                        <input type="password" id="customApiKeyInput" placeholder="請貼上 AIzaSy 開頭的金鑰..."
+                            class="w-full bg-cream border-2 border-sky-200 focus:border-skyBlue rounded-xl pl-3.5 pr-11 py-3 text-sm font-bold text-choco focus:outline-none">
+                        <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-skyBlue p-1.5">
+                            <i id="apiKeyEyeIcon" class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="bg-sky-50 rounded-xl p-3.5 text-xs text-sky-900 space-y-1.5 leading-relaxed">
+                    <div class="font-black">📌 30 秒免費取得金鑰步驟：</div>
+                    <div>1. 開啟 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="underline font-black text-sky-600">Google AI Studio 金鑰頁面</a> 並登入 Google 帳號</div>
+                    <div>2. 點擊「Create API key」複製金鑰，貼回上方輸入框即可！</div>
+                </div>
+            </div>
+            <div class="p-4 bg-cream border-t border-sky-100 flex justify-between items-center gap-2">
+                <button type="button" onclick="clearCustomApiKey()" class="text-xs text-gray-500 hover:text-red-500 font-bold px-3 py-2 rounded-xl transition">
+                    清除金鑰
+                </button>
+                <div class="flex space-x-2">
+                    <button type="button" onclick="toggleApiKeyModal(false)" class="bg-gray-200 text-choco px-4 py-2 rounded-xl text-sm font-bold btn-bounce">取消</button>
+                    <button type="button" onclick="saveCustomApiKey()" class="bg-skyBlue hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-sm font-black shadow-sm btn-bounce">儲存設定</button>
+                </div>
             </div>
         </div>
     </div>
 
     <script>
         // ==========================================
-        // 狀態管理與初始化設定
+        // 全域狀態管理與基本設定
         // ==========================================
         const state = {
             grade: '國小3年級',
             wordCount: 300,
-            mode: 'full', // 'mindmap' | 'outline' | 'full'
-            count: 3,     // 3, 4, 5, or 'other'
+            userEditedWordCount: false,
+            mode: 'full',           // 'mindmap' | 'outline' | 'full'
+            count: 3,               // 3 | 4 | 5 | 'other'
             includeAnalysis: true,
             generatedData: null,
-            activeTabIndex: 0
+            activeTabIndex: 0,
+            fontSizeLevel: 1,       // 0: reader-sm, 1: reader-md, 2: reader-lg
+            isGenerating: false,
+            abortController: null,
+            clearHistoryConfirm: false,
+            retryAfterKeySave: false,
+            isSpeaking: false
         };
 
+        const fontSizeClasses = ['reader-sm', 'reader-md', 'reader-lg'];
+
         const elementaryList = [
-            { label: '1年級', val: '國小1年級' },
-            { label: '2年級', val: '國小2年級' },
-            { label: '3年級', val: '國小3年級' },
-            { label: '4年級', val: '國小4年級' },
-            { label: '5年級', val: '國小5年級' },
-            { label: '6年級', val: '國小6年級' }
+            { label: '1年級', val: '國小1年級', defaultWords: 100 },
+            { label: '2年級', val: '國小2年級', defaultWords: 150 },
+            { label: '3年級', val: '國小3年級', defaultWords: 300 },
+            { label: '4年級', val: '國小4年級', defaultWords: 350 },
+            { label: '5年級', val: '國小5年級', defaultWords: 450 },
+            { label: '6年級', val: '國小6年級', defaultWords: 500 }
         ];
 
         const juniorHighList = [
-            { label: '國 1', val: '國中1年級' },
-            { label: '國 2', val: '國中2年級' },
-            { label: '國 3', val: '國中3年級' }
+            { label: '國 1', val: '國中1年級', defaultWords: 550 },
+            { label: '國 2', val: '國中2年級', defaultWords: 600 },
+            { label: '國 3', val: '國中3年級', defaultWords: 600 }
         ];
 
         const sampleTopics = [
-            "一件令我難忘的事", "我的超人媽媽", "假如我有一對翅膀", 
-            "下課十分鐘", "我最喜歡的季節", "一次失敗的經驗", 
+            "一件令我難忘的事", "我的超人媽媽", "假如我有一對翅膀",
+            "下課十分鐘", "我最喜歡的季節", "一次失敗的經驗",
             "我最珍愛的寶物", "那一次，我學會了勇敢", "校外教學記趣",
-            "如果我是魔法師", "令我感動的一瞬間", "我的拿手好戲"
+            "如果我是魔法師", "令我感動的一瞬間", "我的拿手好戲",
+            "家裡的開心果", "下雨天的秘密基地", "我最想感謝的人"
         ];
 
-        // 初始化頁面元件
+        const modeNameMap = {
+            'mindmap': '心智圖發想',
+            'outline': '段落大綱',
+            'full': '完整範文'
+        };
+
+        let toastTimer = null;
+
+        // 頁面載入完成後初始化
         window.onload = function() {
             renderGradeButtons();
             loadHistoryList();
+            updateApiKeyUI();
+
+            // 支援在題目欄位按 Enter 直接觸發生成
+            document.getElementById('essayTopic').addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !state.isGenerating) {
+                    e.preventDefault();
+                    generateEssayHelper();
+                }
+            });
         };
 
-        // 渲染年級選擇按鈕
+        // 離開或切換頁面時自動停止語音朗讀
+        window.addEventListener('beforeunload', stopSpeaking);
+
+        // ==========================================
+        // API 金鑰管理（留空時自動使用內建環境金鑰）
+        // ==========================================
+        function getActiveApiKey() {
+            try {
+                return (localStorage.getItem('gemini_custom_api_key') || '').trim();
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function updateApiKeyUI() {
+            const key = getActiveApiKey();
+            const label = document.getElementById('apiKeyBtnLabel');
+            const dot = document.getElementById('apiKeyActiveDot');
+            const input = document.getElementById('customApiKeyInput');
+
+            if (key) {
+                if (label) label.textContent = '已設金鑰';
+                if (dot) dot.classList.remove('hidden');
+                if (input) input.value = key;
+            } else {
+                if (label) label.textContent = '金鑰';
+                if (dot) dot.classList.add('hidden');
+                if (input) input.value = '';
+            }
+        }
+
+        function toggleApiKeyModal(show403Hint = false) {
+            const modal = document.getElementById('apiKeyModal');
+            const banner = document.getElementById('apiKeyAlertBanner');
+
+            if (show403Hint) {
+                state.retryAfterKeySave = true;
+                banner.classList.remove('hidden');
+                modal.classList.remove('hidden');
+            } else {
+                state.retryAfterKeySave = false;
+                banner.classList.add('hidden');
+                modal.classList.toggle('hidden');
+            }
+            updateApiKeyUI();
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('customApiKeyInput');
+            const icon = document.getElementById('apiKeyEyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-regular fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-regular fa-eye';
+            }
+        }
+
+        function saveCustomApiKey() {
+            const val = document.getElementById('customApiKeyInput').value.trim();
+            try {
+                if (val) {
+                    localStorage.setItem('gemini_custom_api_key', val);
+                    showToast('魔法金鑰已儲存！', '🔑');
+                } else {
+                    localStorage.removeItem('gemini_custom_api_key');
+                    showToast('已切換回預設模式', '✨');
+                }
+            } catch (e) {
+                showToast('瀏覽器無痕模式可能無法記住金鑰', '⚠️');
+            }
+            updateApiKeyUI();
+            document.getElementById('apiKeyModal').classList.add('hidden');
+
+            // 若剛才是因 403 跳出視窗且使用者已填入新金鑰，自動幫他重新施展魔法
+            if (state.retryAfterKeySave && val) {
+                state.retryAfterKeySave = false;
+                setTimeout(() => generateEssayHelper(), 250);
+            }
+        }
+
+        function clearCustomApiKey() {
+            try {
+                localStorage.removeItem('gemini_custom_api_key');
+            } catch (e) {}
+            document.getElementById('customApiKeyInput').value = '';
+            updateApiKeyUI();
+            showToast('已清除自訂金鑰', '🗑️');
+        }
+
+        function closeModalOnBackdrop(event, modalId) {
+            if (event.target.id === modalId) {
+                document.getElementById(modalId).classList.add('hidden');
+                resetClearHistoryConfirm();
+            }
+        }
+
+        // ==========================================
+        // 互動表單操作邏輯
+        // ==========================================
         function renderGradeButtons() {
             const elemContainer = document.getElementById('elementaryGrades');
             const juniorContainer = document.getElementById('juniorHighGrades');
 
             elemContainer.innerHTML = elementaryList.map(g => `
-                <button type="button" onclick="selectGrade('${g.val}')" data-grade="${g.val}"
-                    class="grade-btn py-2.5 px-2 rounded-xl border-2 font-black text-sm transition btn-bounce ${state.grade === g.val ? 'border-warmOrange bg-warmOrange text-white shadow-sm' : 'border-amber-200 bg-amber-50/50 text-choco hover:bg-amber-100'}">
+                <button type="button" onclick="selectGrade('${g.val}', ${g.defaultWords})" data-grade="${g.val}"
+                    class="py-2.5 px-2 rounded-xl border-2 font-black text-sm btn-bounce ${state.grade === g.val ? 'border-warmOrange bg-warmOrange text-white shadow-sm' : 'border-amber-200 bg-amber-50/50 text-choco hover:bg-amber-100'}">
                     ${g.label}
                 </button>
             `).join('');
 
             juniorContainer.innerHTML = juniorHighList.map(g => `
-                <button type="button" onclick="selectGrade('${g.val}')" data-grade="${g.val}"
-                    class="grade-btn py-2.5 px-2 rounded-xl border-2 font-black text-sm transition btn-bounce ${state.grade === g.val ? 'border-skyBlue bg-skyBlue text-white shadow-sm' : 'border-sky-200 bg-sky-50/50 text-choco hover:bg-sky-100'}">
+                <button type="button" onclick="selectGrade('${g.val}', ${g.defaultWords})" data-grade="${g.val}"
+                    class="py-2.5 px-2 rounded-xl border-2 font-black text-sm btn-bounce ${state.grade === g.val ? 'border-skyBlue bg-skyBlue text-white shadow-sm' : 'border-sky-200 bg-sky-50/50 text-choco hover:bg-sky-100'}">
                     ${g.label}
                 </button>
             `).join('');
         }
 
-        // 選擇年級
-        function selectGrade(gradeVal) {
+        function selectGrade(gradeVal, suggestedWords) {
             state.grade = gradeVal;
             renderGradeButtons();
-            
-            // 貼心自動推薦字數 (若使用者尚未手動改得太誇張)
-            const wordInput = document.getElementById('wordCount');
-            if (gradeVal.includes('1年級') || gradeVal.includes('2年級')) {
-                wordInput.value = 100;
-            } else if (gradeVal.includes('3年級') || gradeVal.includes('4年級')) {
-                wordInput.value = 300;
-            } else if (gradeVal.includes('5年級') || gradeVal.includes('6年級')) {
-                wordInput.value = 450;
-            } else {
-                wordInput.value = 600;
+
+            // 若使用者尚未自行改過字數，自動帶入該年級最合適的建議字數
+            if (!state.userEditedWordCount && suggestedWords) {
+                document.getElementById('wordCount').value = suggestedWords;
             }
         }
 
-        // 快捷設定字數
         function setWordCount(num) {
+            state.userEditedWordCount = true;
             document.getElementById('wordCount').value = num;
-            showToast(`已設定為 ${num} 字左右`, '📏');
+            showToast(`已設定為約 ${num} 字`, '📏');
         }
 
-        // 隨機產生題目
+        function fillTopic(topic) {
+            document.getElementById('essayTopic').value = topic;
+            showToast(`已帶入題目：《${topic}》`, '✏️');
+        }
+
         function randomTopic() {
-            const randomIdx = Math.floor(Math.random() * sampleTopics.length);
-            document.getElementById('essayTopic').value = sampleTopics[randomIdx];
-            showToast('已為您挑選一個好題目！', '🎲');
+            const current = document.getElementById('essayTopic').value.trim();
+            const candidates = sampleTopics.filter(t => t !== current);
+            const picked = candidates[Math.floor(Math.random() * candidates.length)];
+            document.getElementById('essayTopic').value = picked;
+            showToast(`為您挑選題目：《${picked}》`, '🎲');
         }
 
-        // 選擇呈現模式
+        function toggleExtraNote() {
+            const box = document.getElementById('extraNoteBox');
+            const icon = document.getElementById('extraNoteArrow');
+            const isHidden = box.classList.toggle('hidden');
+            icon.className = isHidden ? 'fa-solid fa-circle-plus' : 'fa-solid fa-circle-minus';
+            if (!isHidden) {
+                document.getElementById('extraNoteInput').focus();
+            }
+        }
+
         function selectMode(modeVal) {
             state.mode = modeVal;
             document.querySelectorAll('.mode-btn').forEach(btn => {
+                const sub = btn.querySelector('.mode-sub');
                 if (btn.dataset.mode === modeVal) {
-                    btn.className = 'mode-btn flex sm:flex-col items-center justify-start sm:justify-center p-3.5 rounded-2xl border-2 border-skyBlue bg-skyBlue text-white shadow-md transition btn-bounce';
-                    btn.querySelector('div div:last-child').className = 'text-xs text-sky-100';
+                    btn.className = 'mode-btn flex sm:flex-col items-center justify-start sm:justify-center p-3.5 rounded-2xl border-2 border-skyBlue bg-skyBlue text-white shadow-md btn-bounce';
+                    if (sub) sub.className = 'mode-sub text-xs text-sky-100';
                 } else {
-                    btn.className = 'mode-btn flex sm:flex-col items-center justify-start sm:justify-center p-3.5 rounded-2xl border-2 border-sky-200 bg-sky-50/50 text-choco transition btn-bounce';
-                    btn.querySelector('div div:last-child').className = 'text-xs text-gray-500';
+                    btn.className = 'mode-btn flex sm:flex-col items-center justify-start sm:justify-center p-3.5 rounded-2xl border-2 border-sky-200 bg-sky-50/50 text-choco btn-bounce';
+                    if (sub) sub.className = 'mode-sub text-xs text-gray-500';
                 }
             });
         }
 
-        // 選擇產出篇數
         function selectCount(countVal) {
             state.count = countVal;
             const customBox = document.getElementById('customCountContainer');
-            
+
             document.querySelectorAll('.count-btn').forEach(btn => {
                 if (String(btn.dataset.count) === String(countVal)) {
-                    btn.className = 'count-btn py-3 rounded-2xl border-2 border-softPurple bg-softPurple text-white font-black text-base shadow-sm transition btn-bounce';
+                    btn.className = 'count-btn py-3 rounded-2xl border-2 border-softPurple bg-softPurple text-white font-black text-sm sm:text-base shadow-sm btn-bounce';
                 } else {
-                    btn.className = 'count-btn py-3 rounded-2xl border-2 border-purple-200 bg-purple-50/50 text-choco font-black text-base transition btn-bounce';
+                    btn.className = 'count-btn py-3 rounded-2xl border-2 border-purple-200 bg-purple-50/50 text-choco font-black text-sm sm:text-base btn-bounce';
                 }
             });
 
@@ -507,72 +832,170 @@
             }
         }
 
-        // 顯示可愛提示 Toast
+        function adjustCustomCount(delta) {
+            const input = document.getElementById('customCountInput');
+            const current = parseInt(input.value, 10) || 2;
+            const next = Math.min(8, Math.max(1, current + delta));
+            input.value = next;
+        }
+
+        function changeFontSize(delta) {
+            state.fontSizeLevel = Math.min(2, Math.max(0, state.fontSizeLevel + delta));
+            const labels = ['標準精巧字體', '舒適閱讀字體', '特大護眼字體'];
+            showToast(`已切換為${labels[state.fontSizeLevel]}`, '👀');
+            if (state.generatedData) {
+                renderActiveArticle();
+                updateAnalysisFontClass();
+            }
+        }
+
+        function updateAnalysisFontClass() {
+            const el = document.getElementById('analysisContent');
+            if (!el) return;
+            el.classList.remove('reader-sm', 'reader-md', 'reader-lg');
+            el.classList.add(fontSizeClasses[state.fontSizeLevel]);
+        }
+
+        function scrollToConfig() {
+            document.getElementById('configSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // 柔和提示 Toast
         function showToast(msg, icon = '✨') {
             const toast = document.getElementById('toastMessage');
             document.getElementById('toastText').textContent = msg;
             document.getElementById('toastIcon').textContent = icon;
-            
+
+            if (toastTimer) clearTimeout(toastTimer);
             toast.classList.remove('opacity-0', 'pointer-events-none');
-            toast.classList.add('opacity-100', '-translate-y-2');
-            
-            setTimeout(() => {
+            toast.classList.add('opacity-100', '-translate-y-1');
+
+            toastTimer = setTimeout(() => {
                 toast.classList.add('opacity-0', 'pointer-events-none');
-                toast.classList.remove('opacity-100', '-translate-y-2');
-            }, 2600);
+                toast.classList.remove('opacity-100', '-translate-y-1');
+            }, 3000);
+        }
+
+        // 更新即時載入進度條
+        function updateLoadingProgress(percent, stepText, tipText) {
+            const safePct = Math.min(100, Math.max(5, Math.round(percent)));
+            document.getElementById('loadingProgressBar').style.width = `${safePct}%`;
+            document.getElementById('loadingPercentText').textContent = `${safePct}%`;
+            if (stepText) document.getElementById('loadingStepText').textContent = stepText;
+            if (tipText) document.getElementById('loadingTip').textContent = tipText;
         }
 
         // ==========================================
-        // Gemini API 呼叫與指數退避重試機制
+        // 安全 JSON 解析與 Gemini API 穩定呼叫機制
         // ==========================================
-        async function fetchWithRetry(url, options, maxRetries = 3) {
+        function safeParseJSON(rawText) {
+            if (!rawText || typeof rawText !== 'string') {
+                throw new Error('AI 回傳內容為空');
+            }
+            let cleaned = rawText.trim();
+            // 移除可能意外出現的 markdown 程式碼框
+            cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+
+            try {
+                return JSON.parse(cleaned);
+            } catch (firstErr) {
+                // 嘗試擷取最外層的大括號物件作為容錯備案
+                const start = cleaned.indexOf('{');
+                const end = cleaned.lastIndexOf('}');
+                if (start !== -1 && end > start) {
+                    return JSON.parse(cleaned.slice(start, end + 1));
+                }
+                throw firstErr;
+            }
+        }
+
+        // 指數退避重試 (1s -> 2s -> 4s)，避免短暫網路抖動或 429 限流
+        async function fetchWithRetry(url, payload, signal, maxRetries = 4) {
             let delay = 1000;
-            for (let i = 0; i < maxRetries; i++) {
+            for (let attempt = 0; attempt < maxRetries; attempt++) {
                 try {
-                    const response = await fetch(url, options);
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                        signal: signal
+                    });
+
                     if (!response.ok) {
                         const errText = await response.text().catch(() => '');
-                        throw new Error(`HTTP ${response.status}: ${errText.slice(0, 80)}`);
+                        const err = new Error(`HTTP ${response.status}`);
+                        err.status = response.status;
+                        err.detail = errText.slice(0, 180);
+                        // 權限錯誤 (401/403) 或模型不存在 (404) 直接交給上層切換模型或提示金鑰
+                        if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 404) {
+                            throw err;
+                        }
+                        throw err;
                     }
+
                     return await response.json();
                 } catch (err) {
-                    if (i === maxRetries - 1) throw err;
-                    await new Promise(res => setTimeout(res, delay));
+                    if (err.name === 'AbortError') throw err;
+                    if (err.status === 400 || err.status === 401 || err.status === 403 || err.status === 404 || attempt === maxRetries - 1) {
+                        throw err;
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delay));
                     delay *= 2;
                 }
             }
         }
 
-        // 獨立生成單篇內容，避免單次請求過長導致 JSON 截斷或逾時
-        async function generateSingleItem(apiUrl, systemPrompt, topicInput, grade, wordCount, mode, index, totalCount) {
-            const modeNameMap = {
-                'mindmap': '心智圖發想',
-                'outline': '段落大綱',
-                'full': '完整範文'
-            };
+        // 支援模型自動探測與相容切換：預設優先 gemini-3-flash-preview（相容預覽環境免金鑰），必要時自動切換 gemini-2.5-flash
+        async function callGeminiWithFallback(payload, signal, preferredModelRef) {
+            const apiKey = getActiveApiKey();
+            const modelQueue = preferredModelRef.current === 'gemini-2.5-flash'
+                ? ['gemini-2.5-flash', 'gemini-3-flash-preview']
+                : ['gemini-3-flash-preview', 'gemini-2.5-flash'];
 
+            let lastError = null;
+            for (const modelName of modelQueue) {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                try {
+                    const data = await fetchWithRetry(url, payload, signal);
+                    preferredModelRef.current = modelName;
+                    return data;
+                } catch (err) {
+                    if (err.name === 'AbortError') throw err;
+                    lastError = err;
+                    // 若是 403 或 404，自動嘗試備援模型
+                    if (err.status === 403 || err.status === 404) {
+                        continue;
+                    }
+                    throw err;
+                }
+            }
+            throw lastError;
+        }
+
+        // 生成單篇作文 / 心智圖 / 大綱
+        async function generateSingleItem(preferredModelRef, signal, systemPrompt, topicInput, extraNote, grade, wordCount, mode, index, totalCount) {
             const angleHints = [
                 '最貼近日常家庭或校園生活的溫暖視角',
-                '從遇到困難、挫折到克服與成長的轉折視角',
-                '充滿想像力、創意或特別回憶的獨特視角',
-                '透過細節觀察與內心感受深刻描寫的感性視角',
-                '從人際互動、友誼或師長啟發切入的視角',
-                '以具體事件為核心、起承轉合分明的敘事視角',
-                '結合五感描寫（視覺、聽覺、觸覺等）的生動視角',
-                '從不同時間點或對比變化切入的深刻視角'
+                '從遇到小困難、挫折到克服與成長的轉折視角',
+                '充滿想像力、童趣創意或特別回憶的獨特視角',
+                '透過細膩觀察與內心感動描寫的感性視角',
+                '從人際互動、同儕友誼或師長啟發切入的視角',
+                '以一件具體難忘事件為核心、起承轉合分明的敘事視角',
+                '運用五感描寫（眼睛看到、耳朵聽到、心裡感受到）的生動視角',
+                '從前後變化或時間對比切入的深刻視角'
             ];
             const angleHint = angleHints[index % angleHints.length];
 
             let modeInstruction = '';
-            let itemProperties = {
-                angleTitle: { type: "STRING", description: "切入角度標題，例如：角度一：從失敗中學習的經驗" },
-                coreIdea: { type: "STRING", description: "一句話說明這篇想表達的核心主旨" },
-                highlightTips: { type: "ARRAY", items: { type: "STRING" }, description: "2~3個寫作亮點或佳句賞析" }
+            const itemProperties = {
+                angleTitle: { type: "STRING", description: "這篇的切入角度標題，例如：溫暖日常：媽媽深夜裡的那盞燈" },
+                coreIdea: { type: "STRING", description: "用一句淺顯易懂的話說明這篇的核心主旨" },
+                highlightTips: { type: "ARRAY", items: { type: "STRING" }, description: "2至3個適合該年級學習的寫作小亮點" }
             };
-            let requiredFields = ["angleTitle", "coreIdea", "highlightTips"];
+            const requiredFields = ["angleTitle", "coreIdea", "highlightTips"];
 
             if (mode === 'mindmap') {
-                modeInstruction = '請填寫 mindmapBranches（3~4個心智圖主幹，每個主幹包含 2~3 個延伸關鍵字或引導問句）。';
+                modeInstruction = `請在 mindmapBranches 中設計 4 個心智圖主幹（例如：背景時間、關鍵事件、細節感受、收穫結尾），每個主幹下提供 3 個具體好聯想的關鍵字或引導小問句，讓小朋友看圖就能開始寫約 ${wordCount} 字的作文。`;
                 itemProperties.mindmapBranches = {
                     type: "ARRAY",
                     items: {
@@ -586,7 +1009,7 @@
                 };
                 requiredFields.push("mindmapBranches");
             } else if (mode === 'outline') {
-                modeInstruction = '請填寫 outlineSections（包含起、承、轉、合共 4 段的段落大綱、具體寫作引導與推薦成語佳句）。';
+                modeInstruction = `請在 outlineSections 中設計「起、承、轉、合」共 4 個段落大綱（適合總字數約 ${wordCount} 字的篇幅分配），每段都附上清楚的引導內容與 2~3 個符合該年級的推薦成語或優美短句。`;
                 itemProperties.outlineSections = {
                     type: "ARRAY",
                     items: {
@@ -601,17 +1024,19 @@
                 };
                 requiredFields.push("outlineSections");
             } else {
-                modeInstruction = `請在 fullEssay 欄位直接撰寫一篇字數約 ${wordCount} 字的完整優秀作文範本（分段清楚，段落間請用 \\n 換行）。`;
+                modeInstruction = `請在 fullEssay 中直接撰寫一篇字數盡量接近「${wordCount} 字」（誤差控制在正負 15% 內）的完整優秀範文。請自然分段（約 3~4 段，低年級可 2~3 段），段落之間請用換行符號 \\n 分隔，語氣真誠自然、符合台灣學生生活經驗。`;
                 itemProperties.fullEssay = { type: "STRING" };
                 requiredFields.push("fullEssay");
             }
+
+            const extraLine = extraNote ? `\n小朋友特別想加入的想法或素材：「${extraNote}」（請自然融入這篇構思中）` : '';
 
             const userQuery = `
 作文題目：「${topicInput}」
 學生年級：${grade}
 目標字數：約 ${wordCount} 字
-呈現模式：${modeNameMap[mode]}
-這是第 ${index + 1} 篇（共 ${totalCount} 篇），請務必採用「${angleHint}」來構思，確保與其他篇角度不同！
+呈現模式：${modeNameMap[mode]}${extraLine}
+這是第 ${index + 1} 篇（共 ${totalCount} 篇），請務必以「${angleHint}」作為切入點，確保和其他篇的題材與故事完全不同！
 ${modeInstruction}`;
 
             const payload = {
@@ -627,100 +1052,191 @@ ${modeInstruction}`;
                 }
             };
 
-            const result = await fetchWithRetry(apiUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
+            const result = await callGeminiWithFallback(payload, signal, preferredModelRef);
             const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (!rawText) throw new Error("AI 未回傳內容");
-            return JSON.parse(rawText);
+            return safeParseJSON(rawText);
         }
 
-        // 獨立生成構思大綱教學分析
-        async function generateAnalysisOnly(apiUrl, systemPrompt, topicInput, grade, wordCount) {
+        // 生成老師的「構思大綱」教學分析
+        async function generateAnalysisOnly(preferredModelRef, signal, systemPrompt, topicInput, extraNote, grade, wordCount) {
+            const extraLine = extraNote ? `（特別補充素材：${extraNote}）` : '';
             const userQuery = `
-請針對作文題目「${topicInput}」（對象：${grade}學生，目標字數約 ${wordCount} 字），用親切鼓勵的語氣，為安親班老師、家長與小朋友解析：
-1. **審題小秘訣**：這個題目的關鍵字是什麼？要把握什麼核心情感或主題？
-2. **四段式大綱構思法（起、承、轉、合）**：每一段應該放什麼內容才不會沒話寫？
-3. **避開地雷區**：小朋友寫這個題目最常犯的錯誤是什麼？
+請針對作文題目「${topicInput}」${extraLine}（對象：${grade}學生，目標字數約 ${wordCount} 字），用親切、有條理且能直接念給小朋友聽的口吻，為安親班老師與家長整理一份「構思大綱教學指南」：
 
-請直接以條理分明的 Markdown 格式回覆（約 300~450 字即可，重點清晰易懂）。`;
+### 1. 審題小秘訣（看懂題目要寫什麼）
+點出這個題目的關鍵字與核心情感，教小朋友如何不離題。
+
+### 2. 起、承、轉、合四段大綱這樣想
+用簡單的提問方式，引導孩子一步步想出每一段可以寫的內容與字數分配建議。
+
+### 3. 避開常見寫作地雷區
+提醒 ${grade} 小朋友寫這類題目最容易卡關或變成流水帳的地方，以及老師/家長可以怎麼引導。
+
+請使用清楚簡潔的繁體中文 Markdown 格式回覆（約 350~500 字，重點突出好閱讀）。`;
 
             const payload = {
                 contents: [{ parts: [{ text: userQuery }] }],
                 systemInstruction: { parts: [{ text: systemPrompt }] }
             };
 
-            const result = await fetchWithRetry(apiUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
+            const result = await callGeminiWithFallback(payload, signal, preferredModelRef);
             return result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         }
 
+        // 取消正在進行中的生成
+        function cancelGeneration() {
+            if (state.abortController) {
+                state.abortController.abort();
+                state.abortController = null;
+            }
+            state.isGenerating = false;
+            document.getElementById('loadingSection').classList.add('hidden');
+            const btn = document.getElementById('generateBtn');
+            btn.disabled = false;
+            btn.classList.remove('opacity-60', 'cursor-not-allowed');
+            showToast('已取消本次生成', '🛑');
+        }
+
+        // 主流程：溫和分批生成（每次最多 2 篇並行，徹底避免免費額度限流或截斷）
         async function generateEssayHelper() {
-            const topicInput = document.getElementById('essayTopic').value.trim();
+            if (state.isGenerating) return;
+
+            const topicEl = document.getElementById('essayTopic');
+            const topicInput = topicEl.value.trim();
             if (!topicInput) {
-                showToast('請先輸入作文題目，或按「隨機題目」喔！', '✏️');
-                document.getElementById('essayTopic').focus();
+                topicEl.classList.remove('animate-shake');
+                void topicEl.offsetWidth; // 重新觸發動畫
+                topicEl.classList.add('animate-shake');
+                topicEl.focus();
+                showToast('請先輸入作文題目，或按右上角「隨機題目」喔！', '✏️');
                 return;
             }
 
-            const wordCount = parseInt(document.getElementById('wordCount').value) || 300;
-            const actualCount = Math.min(8, Math.max(1, state.count === 'other' 
-                ? (parseInt(document.getElementById('customCountInput').value) || 2) 
-                : state.count));
-            const includeAnalysis = document.getElementById('includeAnalysis').checked;
+            // 驗證並溫和校正字數範圍
+            const wordInput = document.getElementById('wordCount');
+            let wordCount = parseInt(wordInput.value, 10);
+            if (isNaN(wordCount) || wordCount < 50) {
+                wordCount = 100;
+                wordInput.value = 100;
+            } else if (wordCount > 2000) {
+                wordCount = 2000;
+                wordInput.value = 2000;
+            }
 
-            // 切換 UI 至載入中狀態
+            // 驗證篇數範圍 (1~8篇)
+            let actualCount = state.count;
+            if (state.count === 'other') {
+                const customInput = document.getElementById('customCountInput');
+                actualCount = Math.min(8, Math.max(1, parseInt(customInput.value, 10) || 2));
+                customInput.value = actualCount;
+            }
+
+            const includeAnalysis = document.getElementById('includeAnalysis').checked;
+            const extraNote = (document.getElementById('extraNoteInput')?.value || '').trim();
+
+            // 停止任何正在播放的朗讀
+            stopSpeaking();
+
+            // 鎖定按鈕並顯示即時進度區
+            state.isGenerating = true;
+            state.abortController = new AbortController();
+            const signal = state.abortController.signal;
+
             const btn = document.getElementById('generateBtn');
             btn.disabled = true;
             btn.classList.add('opacity-60', 'cursor-not-allowed');
             document.getElementById('loadingSection').classList.remove('hidden');
             document.getElementById('resultSection').classList.add('hidden');
-            
-            const tipEl = document.getElementById('loadingTip');
-            tipEl.textContent = `正在同時構思 ${actualCount} 篇不同角度的${state.grade}寫作靈感 ✨`;
-            
-            // 捲動到載入區
+
+            const totalTasks = actualCount + (includeAnalysis ? 1 : 0);
+            let completedTasks = 0;
+
+            updateLoadingProgress(
+                8,
+                `準備構思 ${actualCount} 篇不同角度...`,
+                `正在為 ${state.grade} 小朋友量身打造《${topicInput}》的寫作靈感 ✨`
+            );
             document.getElementById('loadingSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-            const modeNameMap = {
-                'mindmap': '心智圖發想',
-                'outline': '段落大綱',
-                'full': '完整範文'
-            };
+            const systemPrompt = `你是一位在台灣擁有豐富教學經驗、充滿愛心與耐心的安親班國語文老師與寫作指導專家。
+你的任務是幫助「${state.grade}」的學生輕鬆學會構思並寫出好作文。
+請全程使用道地的「繁體中文（台灣課綱用語與全形標點符號）」。
+詞彙深度、句型長短與生活情境必須精準符合「${state.grade}」程度：
+- 國小 1～2 年級：淺白親切、生活化、句子簡短活潑，多用具體動作與可愛形容詞。
+- 國小 3～4 年級：加入基本成語、譬喻與擬人修辭，段落清楚（起承轉合）。
+- 國小 5～6 年級：重視情節轉折、細節描寫與真誠心得反思，詞彙豐富。
+- 國中 1～3 年級：貼近國中會考寫作標準，注重立意深刻、結構嚴謹、文采與首尾呼應。`;
 
-            const systemPrompt = `你是一位在台灣擁有豐富教學經驗、充滿愛心與耐心的安親班國語文老師。
-你的任務是幫助「${state.grade}」的小朋友解決寫作困難。
-請使用「繁體中文（台灣慣用語彙與標點符號）」撰寫。
-用詞與句型難度必須精準符合「${state.grade}」學生的程度（例如：低年級簡單生動、中年級加入成語與譬喻、高年級與國中注重結構深度與情感轉折）。`;
-
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const preferredModelRef = { current: 'gemini-3-flash-preview' };
 
             try {
-                // 將多篇範例與構思分析拆分為並行請求，大幅降低單次輸出長度與逾時風險
-                const itemPromises = Array.from({ length: actualCount }, (_, idx) =>
-                    generateSingleItem(apiUrl, systemPrompt, topicInput, state.grade, wordCount, state.mode, idx, actualCount)
-                );
+                const items = new Array(actualCount);
+                const batchSize = 2; // 每次並行 2 篇，兼顧速度與穩定度，避免觸發 API 併發限制
 
-                const analysisPromise = includeAnalysis
-                    ? generateAnalysisOnly(apiUrl, systemPrompt, topicInput, state.grade, wordCount)
-                    : Promise.resolve('');
+                for (let start = 0; start < actualCount; start += batchSize) {
+                    const batchIndices = [];
+                    for (let i = start; i < Math.min(start + batchSize, actualCount); i++) {
+                        batchIndices.push(i);
+                    }
 
-                const [items, analysisText] = await Promise.all([
-                    Promise.all(itemPromises),
-                    analysisPromise
-                ]);
-                
-                // 儲存目前結果狀態
+                    const batchRangeText = batchIndices.length === 1
+                        ? `第 ${batchIndices[0] + 1} 篇`
+                        : `第 ${batchIndices[0] + 1}～${batchIndices[batchIndices.length - 1] + 1} 篇`;
+
+                    updateLoadingProgress(
+                        Math.max(12, (completedTasks / totalTasks) * 90 + 8),
+                        `正在施展${batchRangeText}魔法（共 ${actualCount} 篇）...`,
+                        `不同角度構思中，讓孩子挑選最有感覺的題材 ✨`
+                    );
+
+                    await Promise.all(batchIndices.map(async (idx) => {
+                        const resultItem = await generateSingleItem(
+                            preferredModelRef,
+                            signal,
+                            systemPrompt,
+                            topicInput,
+                            extraNote,
+                            state.grade,
+                            wordCount,
+                            state.mode,
+                            idx,
+                            actualCount
+                        );
+                        items[idx] = resultItem;
+                        completedTasks++;
+                        updateLoadingProgress(
+                            (completedTasks / totalTasks) * 92 + 5,
+                            `已完成 ${completedTasks} / ${totalTasks} 項內容！`,
+                            `進度很順利，馬上就快好囉 🦉`
+                        );
+                    }));
+                }
+
+                let analysisText = '';
+                if (includeAnalysis) {
+                    updateLoadingProgress(
+                        92,
+                        `正在準備「老師的構思大綱小教室」...`,
+                        `整理審題技巧與寫作避雷指南中 💡`
+                    );
+                    analysisText = await generateAnalysisOnly(
+                        preferredModelRef,
+                        signal,
+                        systemPrompt,
+                        topicInput,
+                        extraNote,
+                        state.grade,
+                        wordCount
+                    );
+                    completedTasks++;
+                }
+
+                updateLoadingProgress(100, '全部完成！', '寫作魔法施展完畢 🎉');
+
+                // 整理並儲存結果
                 state.generatedData = {
                     topic: topicInput,
+                    extraNote: extraNote,
                     items: items,
                     analysis: analysisText,
                     meta: {
@@ -730,22 +1246,38 @@ ${modeInstruction}`;
                         modeName: modeNameMap[state.mode],
                         count: actualCount,
                         includeAnalysis: includeAnalysis,
-                        timestamp: new Date().toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+                        timestamp: new Date().toLocaleString('zh-TW', {
+                            hour12: false,
+                            month: '2-digit',
+                            day: '2-digit',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        })
                     }
                 };
                 state.activeTabIndex = 0;
 
-                // 存入歷史紀錄
                 saveToHistory(state.generatedData);
-
-                // 渲染畫面
                 renderResults();
-                showToast('寫作靈感生成完畢！', '🎉');
+                showToast('寫作魔法完成！快來看看不同角度的靈感吧', '🎉');
 
             } catch (error) {
-                console.error('生成失敗詳細原因:', error);
-                showToast(`哎呀，魔法棒稍微卡住了（${error.message || '連線忙碌'}），請再試一次！`, '💦');
+                if (error.name === 'AbortError') {
+                    return; // 使用者主動取消，不顯示錯誤
+                }
+
+                // 依錯誤類型給予老師與家長最清楚親切的引導
+                if (error.status === 401 || error.status === 403) {
+                    showToast('目前環境需要設定免費的 Gemini API 金鑰才能啟動喔！', '🔑');
+                    toggleApiKeyModal(true);
+                } else if (error.status === 429) {
+                    showToast('目前使用人數較多或請求太頻繁，請稍等 10 秒再試一次喔！', '⏳');
+                } else {
+                    showToast('哎呀，網路稍微打結了一下，請再按一次試試看！', '💦');
+                }
             } finally {
+                state.isGenerating = false;
+                state.abortController = null;
                 btn.disabled = false;
                 btn.classList.remove('opacity-60', 'cursor-not-allowed');
                 document.getElementById('loadingSection').classList.add('hidden');
@@ -753,39 +1285,42 @@ ${modeInstruction}`;
         }
 
         // ==========================================
-        // 渲染結果畫面
+        // 渲染結果畫面與朗讀功能
         // ==========================================
         function renderResults() {
             const data = state.generatedData;
-            if (!data) return;
+            if (!data || !Array.isArray(data.items) || data.items.length === 0) return;
+
+            stopSpeaking();
 
             const resultSec = document.getElementById('resultSection');
             resultSec.classList.remove('hidden');
 
-            // 更新標頭資訊
             document.getElementById('resultHeaderTitle').textContent = `題目：《${data.topic}》`;
-            document.getElementById('resultHeaderMeta').textContent = `${data.meta.grade} ・ 約 ${data.meta.wordCount} 字 ・ ${data.meta.modeName} ・ 共 ${data.items.length} 篇`;
+            document.getElementById('resultHeaderMeta').textContent =
+                `${data.meta.grade} ・ 約 ${data.meta.wordCount} 字 ・ ${data.meta.modeName} ・ 共 ${data.items.length} 篇`;
 
-            // 渲染篇數分頁按鈕 (Tabs)
+            // 渲染篇數切換標籤
             const tabsContainer = document.getElementById('articleTabs');
             tabsContainer.innerHTML = data.items.map((item, idx) => {
                 const isActive = idx === state.activeTabIndex;
                 return `
-                    <button onclick="switchTab(${idx})" 
-                        class="shrink-0 px-4 py-2.5 rounded-2xl font-black text-sm transition flex items-center space-x-1.5 btn-bounce ${isActive ? 'bg-skyBlue text-white shadow-md' : 'bg-white text-choco border-2 border-sky-100 hover:bg-sky-50'}">
+                    <button type="button" onclick="switchTab(${idx})"
+                        class="shrink-0 px-4 py-2.5 rounded-2xl font-black text-sm flex items-center space-x-1.5 btn-bounce ${isActive ? 'bg-skyBlue text-white shadow-md' : 'bg-white text-choco border-2 border-sky-100 hover:bg-sky-50'}">
                         <span>第 ${idx + 1} 篇</span>
                     </button>
                 `;
             }).join('');
 
-            // 渲染目前選中的那一篇內容
             renderActiveArticle();
 
-            // 渲染構思教學分析
+            // 渲染構思大綱教學分析
             const analysisCard = document.getElementById('analysisCard');
             if (data.meta.includeAnalysis && data.analysis && data.analysis.trim() !== '') {
                 analysisCard.classList.remove('hidden');
-                document.getElementById('analysisContent').innerHTML = marked.parse(data.analysis);
+                const analysisEl = document.getElementById('analysisContent');
+                analysisEl.innerHTML = renderSafeMarkdown(data.analysis);
+                updateAnalysisFontClass();
             } else {
                 analysisCard.classList.add('hidden');
             }
@@ -794,8 +1329,18 @@ ${modeInstruction}`;
         }
 
         function switchTab(index) {
+            stopSpeaking();
             state.activeTabIndex = index;
-            renderResults();
+            // 更新分頁按鈕狀態而不重捲畫面，閱讀體驗更滑順
+            const tabsContainer = document.getElementById('articleTabs');
+            Array.from(tabsContainer.children).forEach((btn, idx) => {
+                if (idx === index) {
+                    btn.className = 'shrink-0 px-4 py-2.5 rounded-2xl font-black text-sm flex items-center space-x-1.5 btn-bounce bg-skyBlue text-white shadow-md';
+                } else {
+                    btn.className = 'shrink-0 px-4 py-2.5 rounded-2xl font-black text-sm flex items-center space-x-1.5 btn-bounce bg-white text-choco border-2 border-sky-100 hover:bg-sky-50';
+                }
+            });
+            renderActiveArticle();
         }
 
         function renderActiveArticle() {
@@ -803,47 +1348,56 @@ ${modeInstruction}`;
             const item = data.items[state.activeTabIndex];
             const mode = data.meta.mode;
             const container = document.getElementById('articleContentCard');
+            const readerClass = fontSizeClasses[state.fontSizeLevel];
 
             if (!item) return;
 
             let html = `
                 <div class="border-b-2 border-dashed border-sky-100 pb-4">
-                    <div class="inline-block bg-sky-100 text-sky-800 text-xs font-black px-3 py-1 rounded-full mb-2">
-                        第 ${state.activeTabIndex + 1} 篇切入方向
+                    <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
+                        <span class="inline-block bg-sky-100 text-sky-800 text-xs font-black px-3 py-1 rounded-full">
+                            第 ${state.activeTabIndex + 1} 篇切入方向
+                        </span>
+                        <span class="text-xs font-bold text-gray-400">${escapeHtml(data.meta.grade)} ・ ${escapeHtml(data.meta.modeName)}</span>
                     </div>
-                    <h3 class="text-xl sm:text-2xl font-black text-choco">${escapeHtml(item.angleTitle)}</h3>
-                    <p class="text-sm text-gray-600 font-medium mt-1.5 bg-cream p-3 rounded-xl border border-orange-100">
+                    <h3 class="text-xl sm:text-2xl font-black text-choco leading-snug">${escapeHtml(item.angleTitle)}</h3>
+                    <p class="text-sm text-gray-700 font-medium mt-2 bg-cream p-3.5 rounded-xl border border-orange-100 leading-relaxed">
                         <span class="font-black text-warmOrange">💡 核心主旨：</span>${escapeHtml(item.coreIdea)}
                     </p>
                 </div>
             `;
 
-            // 模式 1: 心智圖發想
-            if (mode === 'mindmap' && item.mindmapBranches) {
+            // 模式 1：心智圖發想
+            if (mode === 'mindmap' && Array.isArray(item.mindmapBranches)) {
                 html += `
                     <div class="py-2 space-y-4">
                         <div class="flex justify-center">
-                            <div class="bg-gradient-to-r from-warmOrange to-cutePink text-white font-black px-6 py-3 rounded-2xl shadow-md text-lg text-center">
+                            <div class="bg-gradient-to-r from-warmOrange to-cutePink text-white font-black px-5 py-3 rounded-2xl shadow-md text-base sm:text-lg text-center">
                                 🎯 中心主題：${escapeHtml(data.topic)}
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-3">
                             ${item.mindmapBranches.map((branch, bIdx) => {
-                                const colors = ['border-skyBlue bg-sky-50/60', 'border-mintGreen bg-emerald-50/60', 'border-softPurple bg-purple-50/60', 'border-warmOrange bg-orange-50/60'];
+                                const colors = [
+                                    'border-skyBlue bg-sky-50/70',
+                                    'border-mintGreen bg-emerald-50/70',
+                                    'border-softPurple bg-purple-50/70',
+                                    'border-warmOrange bg-orange-50/70'
+                                ];
                                 const badgeColors = ['bg-skyBlue', 'bg-mintGreen', 'bg-softPurple', 'bg-warmOrange'];
                                 const colorClass = colors[bIdx % colors.length];
                                 const badgeClass = badgeColors[bIdx % badgeColors.length];
-                                
+
                                 return `
                                     <div class="rounded-2xl border-2 ${colorClass} p-4 space-y-2.5">
                                         <div class="flex items-center space-x-2">
-                                            <span class="${badgeClass} text-white text-xs font-black px-2.5 py-1 rounded-lg">分支 ${bIdx + 1}</span>
+                                            <span class="${badgeClass} text-white text-xs font-black px-2.5 py-1 rounded-lg shrink-0">分支 ${bIdx + 1}</span>
                                             <h4 class="font-black text-choco text-base">${escapeHtml(branch.branchName)}</h4>
                                         </div>
-                                        <div class="mindmap-branch space-y-1.5">
+                                        <div class="mindmap-branch space-y-2">
                                             ${(branch.keywords || []).map(kw => `
-                                                <div class="bg-white px-3 py-1.5 rounded-xl text-sm font-bold text-gray-700 shadow-2xs border border-gray-100 flex items-start">
-                                                    <span class="text-warmOrange mr-1.5">•</span>
+                                                <div class="bg-white px-3 py-2 rounded-xl ${readerClass} font-bold text-gray-700 shadow-sm border border-gray-100 flex items-start">
+                                                    <span class="text-warmOrange mr-1.5 shrink-0">•</span>
                                                     <span>${escapeHtml(kw)}</span>
                                                 </div>
                                             `).join('')}
@@ -855,25 +1409,23 @@ ${modeInstruction}`;
                     </div>
                 `;
             }
-            // 模式 2: 段落大綱
-            else if (mode === 'outline' && item.outlineSections) {
+            // 模式 2：段落大綱
+            else if (mode === 'outline' && Array.isArray(item.outlineSections)) {
                 html += `
                     <div class="space-y-4 py-2">
                         ${item.outlineSections.map((sec, sIdx) => `
-                            <div class="bg-cream rounded-2xl p-4 sm:p-5 border-2 border-amber-100 space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <h4 class="font-black text-amber-900 text-base sm:text-lg flex items-center">
-                                        <span class="bg-warmOrange text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs mr-2">${sIdx + 1}</span>
-                                        ${escapeHtml(sec.paragraphTitle)}
-                                    </h4>
-                                </div>
-                                <p class="text-choco text-sm sm:text-base leading-relaxed pl-8">
+                            <div class="bg-cream rounded-2xl p-4 sm:p-5 border-2 border-amber-100 space-y-2.5">
+                                <h4 class="font-black text-amber-900 text-base sm:text-lg flex items-center">
+                                    <span class="bg-warmOrange text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs mr-2 shrink-0">${sIdx + 1}</span>
+                                    <span>${escapeHtml(sec.paragraphTitle)}</span>
+                                </h4>
+                                <p class="text-choco ${readerClass} pl-8 font-medium">
                                     ${escapeHtml(sec.guidePoints)}
                                 </p>
                                 ${sec.goodPhrases && sec.goodPhrases.length > 0 ? `
                                     <div class="pl-8 pt-1 flex flex-wrap gap-1.5 items-center">
                                         <span class="text-xs font-black text-emerald-700">✨ 推薦詞句：</span>
-                                        ${sec.goodPhrases.map(p => `<span class="bg-emerald-100/80 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-lg">${escapeHtml(p)}</span>`).join('')}
+                                        ${sec.goodPhrases.map(p => `<span class="bg-emerald-100/90 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-lg">${escapeHtml(p)}</span>`).join('')}
                                     </div>
                                 ` : ''}
                             </div>
@@ -881,41 +1433,58 @@ ${modeInstruction}`;
                     </div>
                 `;
             }
-            // 模式 3: 完整範文
+            // 模式 3：完整範文
             else if (mode === 'full' && item.fullEssay) {
-                const paragraphs = item.fullEssay.split('\n').filter(p => p.trim() !== '');
+                const paragraphs = item.fullEssay.split(/\n+/).map(p => p.trim()).filter(Boolean);
+                // 計算含標點符號之實際字數（台灣作文稿紙標準）
                 const charCount = item.fullEssay.replace(/\s+/g, '').length;
-                
+                const supportsSpeech = ('speechSynthesis' in window);
+
                 html += `
-                    <div class="space-y-4 py-2">
-                        <div class="flex justify-end">
-                            <span class="text-xs font-bold text-gray-400 bg-gray-100 px-2.5 py-1 rounded-lg">本篇約 ${charCount} 字</span>
+                    <div class="space-y-3 py-1">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            ${supportsSpeech ? `
+                                <button type="button" id="speakBtn" onclick="toggleSpeakEssay()"
+                                    class="no-print text-xs sm:text-sm font-black text-warmOrange bg-orange-50 hover:bg-orange-100 border border-orange-200 px-3.5 py-2 rounded-xl flex items-center space-x-1.5 btn-bounce">
+                                    <i class="fa-solid fa-volume-high"></i>
+                                    <span>朗讀給小朋友聽</span>
+                                </button>
+                            ` : '<div></div>'}
+                            <span class="text-xs font-bold text-gray-500 bg-gray-100 px-3 py-1.5 rounded-xl">稿紙字數約 ${charCount} 字</span>
                         </div>
-                        <div class="bg-cream/80 rounded-2xl p-5 sm:p-6 border border-orange-100 space-y-4 text-choco text-base sm:text-lg leading-loose font-medium">
-                            ${paragraphs.map(p => `<p class="indent-8 text-justify">${escapeHtml(p.trim())}</p>`).join('')}
+                        <div class="bg-cream/90 rounded-2xl p-5 sm:p-6 border-2 border-orange-100 space-y-4 text-choco ${readerClass} font-medium">
+                            ${paragraphs.map(p => `<p class="indent-8 text-justify">${escapeHtml(p)}</p>`).join('')}
                         </div>
                     </div>
                 `;
             }
 
-            // 寫作亮點提示 (若有)
-            if (item.highlightTips && item.highlightTips.length > 0) {
+            // 老師劃重點
+            if (Array.isArray(item.highlightTips) && item.highlightTips.length > 0) {
                 html += `
-                    <div class="bg-sky-50/70 rounded-2xl p-4 border border-sky-200 mt-4">
+                    <div class="bg-sky-50/80 rounded-2xl p-4 border border-sky-200 mt-4">
                         <div class="font-black text-sky-900 text-sm mb-2 flex items-center">
                             <i class="fa-solid fa-star text-yellow-400 mr-1.5"></i> 老師劃重點（寫作小秘訣）
                         </div>
-                        <ul class="space-y-1 text-xs sm:text-sm text-sky-800 font-medium">
-                            ${item.highlightTips.map(tip => `<li class="flex items-start"><span class="mr-1.5">🔸</span><span>${escapeHtml(tip)}</span></li>`).join('')}
+                        <ul class="space-y-1.5 text-xs sm:text-sm text-sky-900 font-medium">
+                            ${item.highlightTips.map(tip => `<li class="flex items-start"><span class="mr-1.5 shrink-0">🔸</span><span>${escapeHtml(tip)}</span></li>`).join('')}
                         </ul>
                     </div>
                 `;
             }
 
-            // 單篇複製按鈕
+            // 單篇快捷操作列
             html += `
-                <div class="pt-2 flex justify-end">
-                    <button onclick="copySingleArticle()" class="text-sm font-bold text-skyBlue hover:text-sky-700 bg-sky-50 hover:bg-sky-100 px-4 py-2 rounded-xl transition flex items-center space-x-1.5">
+                <div class="no-print pt-2 flex items-center justify-between flex-wrap gap-2">
+                    <div class="flex items-center space-x-1.5">
+                        ${state.activeTabIndex > 0 ? `
+                            <button type="button" onclick="switchTab(${state.activeTabIndex - 1})" class="text-xs sm:text-sm font-bold text-choco bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-xl btn-bounce">← 上一篇</button>
+                        ` : ''}
+                        ${state.activeTabIndex < data.items.length - 1 ? `
+                            <button type="button" onclick="switchTab(${state.activeTabIndex + 1})" class="text-xs sm:text-sm font-bold text-choco bg-gray-100 hover:bg-gray-200 px-3 py-2 rounded-xl btn-bounce">下一篇 →</button>
+                        ` : ''}
+                    </div>
+                    <button type="button" onclick="copySingleArticle()" class="text-xs sm:text-sm font-black text-skyBlue hover:text-sky-700 bg-sky-50 hover:bg-sky-100 px-4 py-2 rounded-xl flex items-center space-x-1.5 btn-bounce">
                         <i class="fa-regular fa-copy"></i>
                         <span>只複製這一篇</span>
                     </button>
@@ -925,20 +1494,81 @@ ${modeInstruction}`;
             container.innerHTML = html;
         }
 
+        // 瀏覽器內建中文語音朗讀（對國小低年級小朋友特別有幫助）
+        function toggleSpeakEssay() {
+            if (!('speechSynthesis' in window)) {
+                showToast('目前的瀏覽器不支援語音朗讀功能', '🔇');
+                return;
+            }
+            if (state.isSpeaking) {
+                stopSpeaking();
+                return;
+            }
+
+            const item = state.generatedData?.items?.[state.activeTabIndex];
+            if (!item || !item.fullEssay) return;
+
+            try {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(`${state.generatedData.topic}。${item.fullEssay}`);
+                utterance.lang = 'zh-TW';
+                utterance.rate = 0.92; // 稍微放慢語速，讓小朋友聽得更清楚
+
+                utterance.onstart = () => {
+                    state.isSpeaking = true;
+                    updateSpeakButtonUI(true);
+                };
+                utterance.onend = () => {
+                    state.isSpeaking = false;
+                    updateSpeakButtonUI(false);
+                };
+                utterance.onerror = () => {
+                    state.isSpeaking = false;
+                    updateSpeakButtonUI(false);
+                };
+
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {
+                showToast('無法啟動語音朗讀，請確認手機未靜音', '🔊');
+            }
+        }
+
+        function stopSpeaking() {
+            if ('speechSynthesis' in window) {
+                try {
+                    window.speechSynthesis.cancel();
+                } catch (e) {}
+            }
+            state.isSpeaking = false;
+            updateSpeakButtonUI(false);
+        }
+
+        function updateSpeakButtonUI(playing) {
+            const btn = document.getElementById('speakBtn');
+            if (!btn) return;
+            if (playing) {
+                btn.className = 'no-print text-xs sm:text-sm font-black text-white bg-cutePink hover:bg-pink-500 border border-pink-400 px-3.5 py-2 rounded-xl flex items-center space-x-1.5 btn-bounce';
+                btn.innerHTML = '<i class="fa-solid fa-stop"></i><span>停止朗讀</span>';
+            } else {
+                btn.className = 'no-print text-xs sm:text-sm font-black text-warmOrange bg-orange-50 hover:bg-orange-100 border border-orange-200 px-3.5 py-2 rounded-xl flex items-center space-x-1.5 btn-bounce';
+                btn.innerHTML = '<i class="fa-solid fa-volume-high"></i><span>朗讀給小朋友聽</span>';
+            }
+        }
+
         // ==========================================
-        // 複製與歷史紀錄功能
+        // 複製、分享與歷史紀錄功能
         // ==========================================
         function formatArticleAsText(item, index, mode) {
-            let text = `【第 ${index + 1} 篇】${item.angleTitle}\n核心主旨：${item.coreIdea}\n\n`;
+            let text = `【第 ${index + 1} 篇】${item.angleTitle}\n💡 核心主旨：${item.coreIdea}\n\n`;
             if (mode === 'mindmap' && item.mindmapBranches) {
-                item.mindmapBranches.forEach(b => {
-                    text += `◆ ${b.branchName}：${(b.keywords || []).join('、')}\n`;
+                item.mindmapBranches.forEach((b, i) => {
+                    text += `◆ 分支 ${i + 1}｜${b.branchName}：${(b.keywords || []).join('、')}\n`;
                 });
             } else if (mode === 'outline' && item.outlineSections) {
-                item.outlineSections.forEach(s => {
-                    text += `● ${s.paragraphTitle}\n  引導：${s.guidePoints}\n`;
+                item.outlineSections.forEach((s, i) => {
+                    text += `● 第 ${i + 1} 段｜${s.paragraphTitle}\n  引導：${s.guidePoints}\n`;
                     if (s.goodPhrases && s.goodPhrases.length) {
-                        text += `  好詞佳句：${s.goodPhrases.join('、')}\n`;
+                        text += `  推薦詞句：${s.goodPhrases.join('、')}\n`;
                     }
                 });
             } else if (mode === 'full' && item.fullEssay) {
@@ -950,56 +1580,92 @@ ${modeInstruction}`;
             return text;
         }
 
-        function copySingleArticle() {
-            if (!state.generatedData) return;
-            const item = state.generatedData.items[state.activeTabIndex];
-            const text = `作文題目：《${state.generatedData.topic}》（${state.generatedData.meta.grade}）\n\n` + 
-                         formatArticleAsText(item, state.activeTabIndex, state.generatedData.meta.mode);
-            executeCopy(text, '已複製本篇內容！');
-        }
-
-        function copyAllContent() {
-            if (!state.generatedData) return;
+        function buildFullExportText() {
             const d = state.generatedData;
-            let fullText = `✏️ 作文魔法小幫手 - 題目：《${d.topic}》\n條件：${d.meta.grade}｜約 ${d.meta.wordCount} 字｜${d.meta.modeName}\n====================================\n\n`;
-            
+            if (!d) return '';
+            let fullText = `✏️ 作文魔法小幫手\n題目：《${d.topic}》\n條件：${d.meta.grade}｜約 ${d.meta.wordCount} 字｜${d.meta.modeName}\n==============================\n\n`;
+
             d.items.forEach((item, idx) => {
-                fullText += formatArticleAsText(item, idx, d.meta.mode) + `\n------------------------------------\n\n`;
+                fullText += formatArticleAsText(item, idx, d.meta.mode) + `\n------------------------------\n\n`;
             });
 
             if (d.meta.includeAnalysis && d.analysis) {
                 fullText += `🧑‍🏫 【老師的構思大綱小教室】\n${d.analysis.replace(/[#*]/g, '')}\n`;
             }
+            return fullText;
+        }
 
+        function copySingleArticle() {
+            if (!state.generatedData) return;
+            const item = state.generatedData.items[state.activeTabIndex];
+            const text = `作文題目：《${state.generatedData.topic}》（${state.generatedData.meta.grade}）\n\n` +
+                         formatArticleAsText(item, state.activeTabIndex, state.generatedData.meta.mode);
+            executeCopy(text, '已複製本篇內容！');
+        }
+
+        function copyAllContent() {
+            const fullText = buildFullExportText();
+            if (!fullText) return;
             executeCopy(fullText, '已複製全部篇數與分析內容！');
         }
 
+        // 手機原生分享 (支援 Android / iOS 直接分享到 LINE 或備忘錄)，不支援時自動降級為複製
+        async function shareContent() {
+            const fullText = buildFullExportText();
+            if (!fullText) return;
+
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: `作文魔法小幫手：《${state.generatedData.topic}》`,
+                        text: fullText
+                    });
+                    return;
+                } catch (err) {
+                    // 若使用者取消分享則不跳錯，其餘狀況降級為複製
+                    if (err && err.name === 'AbortError') return;
+                }
+            }
+            executeCopy(fullText, '已為您複製全部內容，可直接貼到 LINE 分享！');
+        }
+
+        // 使用相容度最高的 execCommand 進行複製（支援 iFrame 與手機瀏覽器）
         function executeCopy(text, successMsg) {
             const textarea = document.createElement('textarea');
             textarea.value = text;
+            textarea.setAttribute('readonly', '');
             textarea.style.position = 'fixed';
+            textarea.style.top = '-9999px';
             textarea.style.opacity = '0';
             document.body.appendChild(textarea);
+            textarea.focus();
             textarea.select();
+            textarea.setSelectionRange(0, textarea.value.length);
+
             try {
-                document.execCommand('copy');
-                showToast(successMsg, '📋');
+                const ok = document.execCommand('copy');
+                if (ok) {
+                    showToast(successMsg, '📋');
+                } else {
+                    showToast('複製未完成，請手動選取文字複製', '⚠️');
+                }
             } catch (err) {
                 showToast('複製失敗，請手動選取文字複製', '⚠️');
+            } finally {
+                document.body.removeChild(textarea);
             }
-            document.body.removeChild(textarea);
         }
 
-        // 歷史紀錄儲存 (LocalStorage)
+        // 歷史紀錄管理 (LocalStorage)
         function saveToHistory(data) {
             try {
                 let history = JSON.parse(localStorage.getItem('essayHelperHistory') || '[]');
                 history.unshift(data);
-                if (history.length > 10) history = history.slice(0, 10); // 最多保留10筆
+                if (history.length > 12) history = history.slice(0, 12);
                 localStorage.setItem('essayHelperHistory', JSON.stringify(history));
                 loadHistoryList();
             } catch (e) {
-                // 忽略無痕模式儲存限制
+                // 無痕模式儲存受限時安靜忽略
             }
         }
 
@@ -1007,31 +1673,50 @@ ${modeInstruction}`;
             const listEl = document.getElementById('historyList');
             try {
                 const history = JSON.parse(localStorage.getItem('essayHelperHistory') || '[]');
-                if (history.length === 0) {
-                    listEl.innerHTML = `<div class="text-center py-8 text-gray-400 font-bold">目前還沒有靈感紀錄喔！<br>快去輸入題目試試看吧 ✨</div>`;
+                if (!Array.isArray(history) || history.length === 0) {
+                    listEl.innerHTML = `<div class="text-center py-10 text-gray-400 font-bold leading-relaxed">目前還沒有寫作靈感紀錄喔！<br>快去輸入題目試試看吧 ✨</div>`;
                     return;
                 }
                 listEl.innerHTML = history.map((h, idx) => `
-                    <div onclick="restoreHistory(${idx})" class="bg-cream hover:bg-softYellow/50 border-2 border-orange-100 rounded-2xl p-3.5 cursor-pointer transition flex items-center justify-between">
-                        <div>
-                            <div class="font-black text-choco text-base">《${escapeHtml(h.topic)}》</div>
+                    <div class="bg-cream hover:bg-softYellow/50 border-2 border-orange-100 rounded-2xl p-3.5 transition flex items-center justify-between gap-2">
+                        <div onclick="restoreHistory(${idx})" class="flex-1 min-w-0 cursor-pointer">
+                            <div class="font-black text-choco text-base truncate">《${escapeHtml(h.topic)}》</div>
                             <div class="text-xs text-gray-500 font-bold mt-1">
-                                ${h.meta.grade} ・ ${h.meta.wordCount}字 ・ ${h.meta.modeName} (${h.items.length}篇)
+                                ${escapeHtml(h.meta.grade)} ・ ${escapeHtml(h.meta.wordCount)}字 ・ ${escapeHtml(h.meta.modeName)} (${h.items.length}篇)
                             </div>
+                            <div class="text-[11px] text-gray-400 mt-0.5">${escapeHtml(h.meta.timestamp || '')}</div>
                         </div>
-                        <span class="text-xs text-warmOrange font-bold bg-white px-2.5 py-1 rounded-lg border border-orange-100">查看</span>
+                        <div class="flex items-center space-x-1.5 shrink-0">
+                            <button type="button" onclick="restoreHistory(${idx})" class="text-xs text-warmOrange font-black bg-white hover:bg-orange-50 px-3 py-2 rounded-xl border border-orange-200 btn-bounce">查看</button>
+                            <button type="button" onclick="deleteHistoryItem(${idx})" title="刪除這筆紀錄" class="text-xs text-gray-400 hover:text-red-500 p-2 rounded-xl hover:bg-red-50 transition">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
                     </div>
                 `).join('');
             } catch (e) {
-                listEl.innerHTML = `<div class="text-center py-6 text-gray-400">無法讀取紀錄</div>`;
+                listEl.innerHTML = `<div class="text-center py-8 text-gray-400 font-bold">目前無法讀取紀錄</div>`;
             }
         }
 
         function restoreHistory(idx) {
             try {
                 const history = JSON.parse(localStorage.getItem('essayHelperHistory') || '[]');
-                if (history[idx]) {
-                    state.generatedData = history[idx];
+                const target = history[idx];
+                if (target) {
+                    // 同步回填表單條件，讓老師想改條件重新生成時超順手
+                    document.getElementById('essayTopic').value = target.topic || '';
+                    document.getElementById('wordCount').value = target.meta?.wordCount || 300;
+                    document.getElementById('includeAnalysis').checked = Boolean(target.meta?.includeAnalysis);
+                    if (target.meta?.grade) {
+                        state.grade = target.meta.grade;
+                        renderGradeButtons();
+                    }
+                    if (target.meta?.mode) {
+                        selectMode(target.meta.mode);
+                    }
+
+                    state.generatedData = target;
                     state.activeTabIndex = 0;
                     renderResults();
                     toggleHistoryModal();
@@ -1040,19 +1725,66 @@ ${modeInstruction}`;
             } catch (e) {}
         }
 
-        function clearHistory() {
-            localStorage.removeItem('essayHelperHistory');
+        function deleteHistoryItem(idx) {
+            try {
+                const history = JSON.parse(localStorage.getItem('essayHelperHistory') || '[]');
+                history.splice(idx, 1);
+                localStorage.setItem('essayHelperHistory', JSON.stringify(history));
+                loadHistoryList();
+                showToast('已刪除該筆紀錄', '🗑️');
+            } catch (e) {}
+        }
+
+        // 兩段式溫和確認清空紀錄（不使用原生 confirm）
+        function handleClearHistoryClick() {
+            const btn = document.getElementById('clearHistoryBtn');
+            if (!state.clearHistoryConfirm) {
+                state.clearHistoryConfirm = true;
+                btn.className = 'text-xs text-white bg-red-500 hover:bg-red-600 font-black px-3 py-2 rounded-xl transition';
+                btn.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i><span>再按一次確認清空</span>';
+                return;
+            }
+            try {
+                localStorage.removeItem('essayHelperHistory');
+            } catch (e) {}
+            resetClearHistoryConfirm();
             loadHistoryList();
-            showToast('已清空所有歷史紀錄', '🗑️');
+            showToast('已清空所有靈感紀錄', '🗑️');
+        }
+
+        function resetClearHistoryConfirm() {
+            state.clearHistoryConfirm = false;
+            const btn = document.getElementById('clearHistoryBtn');
+            if (btn) {
+                btn.className = 'text-xs text-red-500 hover:text-red-700 font-bold px-3 py-2 rounded-xl hover:bg-red-50 transition';
+                btn.innerHTML = '<i class="fa-solid fa-trash-can mr-1"></i><span>清空全部紀錄</span>';
+            }
         }
 
         function toggleHistoryModal() {
             const modal = document.getElementById('historyModal');
             modal.classList.toggle('hidden');
+            resetClearHistoryConfirm();
+            if (!modal.classList.contains('hidden')) {
+                loadHistoryList();
+            }
+        }
+
+        // 安全渲染 Markdown（即使外部 marked 套件離線也能正常排版）
+        function renderSafeMarkdown(mdText) {
+            const safeSource = escapeHtml(mdText || '');
+            if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
+                return marked.parse(safeSource);
+            }
+            return safeSource
+                .replace(/^### (.*$)/gim, '<h3>$1</h3>')
+                .replace(/^## (.*$)/gim, '<h2>$1</h2>')
+                .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
         }
 
         function escapeHtml(str) {
-            if (!str) return '';
+            if (str === null || str === undefined) return '';
             return String(str)
                 .replace(/&/g, "&amp;")
                 .replace(/</g, "&lt;")
