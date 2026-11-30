@@ -354,7 +354,7 @@
     </main>
 
     <!-- 自訂提示訊息框 (取代 alert) -->
-    <div id="toastMessage" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-choco text-white px-6 py-3 rounded-full shadow-xl font-bold text-sm flex items-center space-x-2 opacity-0 pointer-events-none transition-all duration-300 z-50">
+    <div id="toastMessage" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-choco text-white px-6 py-3 rounded-full shadow-xl font-bold text-sm flex items-center space-x-2 opacity-0 pointer-events-none transition-all duration-300 z-50 max-w-[90vw] text-center">
         <span id="toastIcon">✨</span>
         <span id="toastText">提示訊息</span>
     </div>
@@ -525,13 +525,14 @@
         // ==========================================
         // Gemini API 呼叫與指數退避重試機制
         // ==========================================
-        async function fetchWithRetry(url, options, maxRetries = 4) {
+        async function fetchWithRetry(url, options, maxRetries = 3) {
             let delay = 1000;
             for (let i = 0; i < maxRetries; i++) {
                 try {
                     const response = await fetch(url, options);
                     if (!response.ok) {
-                        throw new Error(`HTTP error! status: ${response.status}`);
+                        const errText = await response.text().catch(() => '');
+                        throw new Error(`HTTP ${response.status}: ${errText.slice(0, 80)}`);
                     }
                     return await response.json();
                 } catch (err) {
@@ -540,6 +541,125 @@
                     delay *= 2;
                 }
             }
+        }
+
+        // 獨立生成單篇內容，避免單次請求過長導致 JSON 截斷或逾時
+        async function generateSingleItem(apiUrl, systemPrompt, topicInput, grade, wordCount, mode, index, totalCount) {
+            const modeNameMap = {
+                'mindmap': '心智圖發想',
+                'outline': '段落大綱',
+                'full': '完整範文'
+            };
+
+            const angleHints = [
+                '最貼近日常家庭或校園生活的溫暖視角',
+                '從遇到困難、挫折到克服與成長的轉折視角',
+                '充滿想像力、創意或特別回憶的獨特視角',
+                '透過細節觀察與內心感受深刻描寫的感性視角',
+                '從人際互動、友誼或師長啟發切入的視角',
+                '以具體事件為核心、起承轉合分明的敘事視角',
+                '結合五感描寫（視覺、聽覺、觸覺等）的生動視角',
+                '從不同時間點或對比變化切入的深刻視角'
+            ];
+            const angleHint = angleHints[index % angleHints.length];
+
+            let modeInstruction = '';
+            let itemProperties = {
+                angleTitle: { type: "STRING", description: "切入角度標題，例如：角度一：從失敗中學習的經驗" },
+                coreIdea: { type: "STRING", description: "一句話說明這篇想表達的核心主旨" },
+                highlightTips: { type: "ARRAY", items: { type: "STRING" }, description: "2~3個寫作亮點或佳句賞析" }
+            };
+            let requiredFields = ["angleTitle", "coreIdea", "highlightTips"];
+
+            if (mode === 'mindmap') {
+                modeInstruction = '請填寫 mindmapBranches（3~4個心智圖主幹，每個主幹包含 2~3 個延伸關鍵字或引導問句）。';
+                itemProperties.mindmapBranches = {
+                    type: "ARRAY",
+                    items: {
+                        type: "OBJECT",
+                        properties: {
+                            branchName: { type: "STRING" },
+                            keywords: { type: "ARRAY", items: { type: "STRING" } }
+                        },
+                        required: ["branchName", "keywords"]
+                    }
+                };
+                requiredFields.push("mindmapBranches");
+            } else if (mode === 'outline') {
+                modeInstruction = '請填寫 outlineSections（包含起、承、轉、合共 4 段的段落大綱、具體寫作引導與推薦成語佳句）。';
+                itemProperties.outlineSections = {
+                    type: "ARRAY",
+                    items: {
+                        type: "OBJECT",
+                        properties: {
+                            paragraphTitle: { type: "STRING" },
+                            guidePoints: { type: "STRING" },
+                            goodPhrases: { type: "ARRAY", items: { type: "STRING" } }
+                        },
+                        required: ["paragraphTitle", "guidePoints", "goodPhrases"]
+                    }
+                };
+                requiredFields.push("outlineSections");
+            } else {
+                modeInstruction = `請在 fullEssay 欄位直接撰寫一篇字數約 ${wordCount} 字的完整優秀作文範本（分段清楚，段落間請用 \\n 換行）。`;
+                itemProperties.fullEssay = { type: "STRING" };
+                requiredFields.push("fullEssay");
+            }
+
+            const userQuery = `
+作文題目：「${topicInput}」
+學生年級：${grade}
+目標字數：約 ${wordCount} 字
+呈現模式：${modeNameMap[mode]}
+這是第 ${index + 1} 篇（共 ${totalCount} 篇），請務必採用「${angleHint}」來構思，確保與其他篇角度不同！
+${modeInstruction}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: itemProperties,
+                        required: requiredFields
+                    }
+                }
+            };
+
+            const result = await fetchWithRetry(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) throw new Error("AI 未回傳內容");
+            return JSON.parse(rawText);
+        }
+
+        // 獨立生成構思大綱教學分析
+        async function generateAnalysisOnly(apiUrl, systemPrompt, topicInput, grade, wordCount) {
+            const userQuery = `
+請針對作文題目「${topicInput}」（對象：${grade}學生，目標字數約 ${wordCount} 字），用親切鼓勵的語氣，為安親班老師、家長與小朋友解析：
+1. **審題小秘訣**：這個題目的關鍵字是什麼？要把握什麼核心情感或主題？
+2. **四段式大綱構思法（起、承、轉、合）**：每一段應該放什麼內容才不會沒話寫？
+3. **避開地雷區**：小朋友寫這個題目最常犯的錯誤是什麼？
+
+請直接以條理分明的 Markdown 格式回覆（約 300~450 字即可，重點清晰易懂）。`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            const result = await fetchWithRetry(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            return result?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         }
 
         async function generateEssayHelper() {
@@ -551,9 +671,9 @@
             }
 
             const wordCount = parseInt(document.getElementById('wordCount').value) || 300;
-            const actualCount = state.count === 'other' 
+            const actualCount = Math.min(8, Math.max(1, state.count === 'other' 
                 ? (parseInt(document.getElementById('customCountInput').value) || 2) 
-                : state.count;
+                : state.count));
             const includeAnalysis = document.getElementById('includeAnalysis').checked;
 
             // 切換 UI 至載入中狀態
@@ -562,6 +682,9 @@
             btn.classList.add('opacity-60', 'cursor-not-allowed');
             document.getElementById('loadingSection').classList.remove('hidden');
             document.getElementById('resultSection').classList.add('hidden');
+            
+            const tipEl = document.getElementById('loadingTip');
+            tipEl.textContent = `正在同時構思 ${actualCount} 篇不同角度的${state.grade}寫作靈感 ✨`;
             
             // 捲動到載入區
             document.getElementById('loadingSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -577,97 +700,29 @@
 請使用「繁體中文（台灣慣用語彙與標點符號）」撰寫。
 用詞與句型難度必須精準符合「${state.grade}」學生的程度（例如：低年級簡單生動、中年級加入成語與譬喻、高年級與國中注重結構深度與情感轉折）。`;
 
-            const userQuery = `
-作文題目：「${topicInput}」
-學生年級：${state.grade}
-目標字數：約 ${wordCount} 字
-呈現模式：${modeNameMap[state.mode]}
-需要產出篇數：${actualCount} 篇（每篇必須提供不同的切入角度或題材方向，讓學生可以挑選自己有經驗的來寫！）
-是否需要構思大綱教學分析：${includeAnalysis ? '是，請用親切鼓勵的語氣，教導小朋友這類題目該如何審題、發想與安排起承轉合大綱。' : '否，請將 analysis 欄位留空字串。'}
-
-請嚴格依照指定的 JSON 格式輸出：
-1. items 陣列中必須包含 ${actualCount} 個物件，代表 ${actualCount} 篇不同切入角度的範例。
-2. 若呈現模式為「mindmap（心智圖發想）」：請在 mindmapBranches 填入心智圖的分支結構（包含主幹與延伸關鍵字/問題引導），content 欄位可簡述該角度的核心主旨。
-3. 若呈現模式為「outline（段落大綱）」：請在 outlineSections 填入起、承、轉、合（或各段）的大綱重點、引導問題與推薦成語/佳句。
-4. 若呈現模式為「full（完整範文）」：請在 content 欄位直接撰寫一篇字數約 ${wordCount} 字的完整優秀作文範本（分段清楚，並可附上 2~3 個好詞佳句亮點）。
-`;
-
-            // 定義結構化輸出 Schema
-            const responseSchema = {
-                type: "OBJECT",
-                properties: {
-                    topic: { type: "STRING" },
-                    items: {
-                        type: "ARRAY",
-                        items: {
-                            type: "OBJECT",
-                            properties: {
-                                angleTitle: { type: "STRING", description: "這篇的切入角度標題，例如：角度一：從失敗中學習的經驗" },
-                                coreIdea: { type: "STRING", description: "一句話說明這篇想表達的核心主旨" },
-                                mindmapBranches: {
-                                    type: "ARRAY",
-                                    description: "心智圖分支（當模式為心智圖時必填）",
-                                    items: {
-                                        type: "OBJECT",
-                                        properties: {
-                                            branchName: { type: "STRING", description: "主幹名稱，如：起因、經過、心情變化、學到的事" },
-                                            keywords: { type: "ARRAY", items: { type: "STRING" }, description: "延伸出的關鍵字或引導問句" }
-                                        }
-                                    }
-                                },
-                                outlineSections: {
-                                    type: "ARRAY",
-                                    description: "段落大綱（當模式為大綱時必填）",
-                                    items: {
-                                        type: "OBJECT",
-                                        properties: {
-                                            paragraphTitle: { type: "STRING", description: "段落名稱，如：第一段（起）：破題與背景" },
-                                            guidePoints: { type: "STRING", description: "這一段要寫什麼內容的具體引導" },
-                                            goodPhrases: { type: "ARRAY", items: { type: "STRING" }, description: "適合這一段使用的成語或優美詞句" }
-                                        }
-                                    }
-                                },
-                                fullEssay: { type: "STRING", description: "完整作文內容（當模式為完整範文時必填，請使用換行符號分段）" },
-                                highlightTips: { type: "ARRAY", items: { type: "STRING" }, description: "這篇範文的寫作亮點或佳句賞析" }
-                            },
-                            required: ["angleTitle", "coreIdea"]
-                        }
-                    },
-                    analysis: {
-                        type: "STRING",
-                        description: "使用 Markdown 格式撰寫的「這類作文應該怎麼構思大綱」教學分析，語氣親切適合老師帶學生看或家長陪讀。"
-                    }
-                },
-                required: ["topic", "items", "analysis"]
-            };
-
-            const payload = {
-                contents: [{ parts: [{ text: userQuery }] }],
-                systemInstruction: { parts: [{ text: systemPrompt }] },
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: responseSchema
-                }
-            };
-
             const apiKey = "";
             const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
             try {
-                const result = await fetchWithRetry(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
+                // 將多篇範例與構思分析拆分為並行請求，大幅降低單次輸出長度與逾時風險
+                const itemPromises = Array.from({ length: actualCount }, (_, idx) =>
+                    generateSingleItem(apiUrl, systemPrompt, topicInput, state.grade, wordCount, state.mode, idx, actualCount)
+                );
 
-                const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!rawText) throw new Error("無法取得 AI 回應內容");
+                const analysisPromise = includeAnalysis
+                    ? generateAnalysisOnly(apiUrl, systemPrompt, topicInput, state.grade, wordCount)
+                    : Promise.resolve('');
 
-                const parsedData = JSON.parse(rawText);
+                const [items, analysisText] = await Promise.all([
+                    Promise.all(itemPromises),
+                    analysisPromise
+                ]);
                 
                 // 儲存目前結果狀態
                 state.generatedData = {
-                    ...parsedData,
+                    topic: topicInput,
+                    items: items,
+                    analysis: analysisText,
                     meta: {
                         grade: state.grade,
                         wordCount: wordCount,
@@ -688,8 +743,8 @@
                 showToast('寫作靈感生成完畢！', '🎉');
 
             } catch (error) {
-                console.error(error);
-                showToast('哎呀，魔法棒稍微卡住了，請再試一次！', '💦');
+                console.error('生成失敗詳細原因:', error);
+                showToast(`哎呀，魔法棒稍微卡住了（${error.message || '連線忙碌'}），請再試一次！`, '💦');
             } finally {
                 btn.disabled = false;
                 btn.classList.remove('opacity-60', 'cursor-not-allowed');
