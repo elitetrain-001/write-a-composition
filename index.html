@@ -341,48 +341,11 @@
                 </div>
             </div>
 
-            <!-- 步驟 4: 產出篇數 -->
-            <div>
-                <label class="flex items-center text-base sm:text-lg font-black text-choco mb-2.5">
-                    <span class="bg-softPurple text-white w-7 h-7 rounded-full inline-flex items-center justify-center text-sm mr-2 shadow-sm shrink-0">4</span>
-                    要產出幾篇不同的切入角度？
-                </label>
-                <div class="grid grid-cols-4 gap-2" id="countSelector">
-                    <button type="button" onclick="selectCount(1)" data-count="1"
-                        class="count-btn py-3 rounded-2xl border-2 border-softPurple bg-softPurple text-white font-black text-sm sm:text-base shadow-sm btn-bounce">
-                        1 篇
-                    </button>
-                    <button type="button" onclick="selectCount(2)" data-count="2"
-                        class="count-btn py-3 rounded-2xl border-2 border-purple-200 bg-purple-50/50 text-choco font-black text-sm sm:text-base btn-bounce">
-                        2 篇
-                    </button>
-                    <button type="button" onclick="selectCount(3)" data-count="3"
-                        class="count-btn py-3 rounded-2xl border-2 border-purple-200 bg-purple-50/50 text-choco font-black text-sm sm:text-base btn-bounce">
-                        3 篇
-                    </button>
-                    <button type="button" onclick="selectCount('other')" data-count="other"
-                        class="count-btn py-3 rounded-2xl border-2 border-purple-200 bg-purple-50/50 text-choco font-black text-sm sm:text-base btn-bounce">
-                        其他
-                    </button>
-                </div>
-
-                <!-- 自訂篇數加減器 (點選「其他」時展開) -->
-                <div id="customCountContainer" class="hidden mt-3 flex items-center justify-between bg-purple-50 p-3 rounded-2xl border-2 border-purple-200">
-                    <span class="text-sm font-bold text-purple-900">自訂產出篇數 (1～8 篇)：</span>
-                    <div class="flex items-center space-x-2">
-                        <button type="button" onclick="adjustCustomCount(-1)" class="w-9 h-9 rounded-xl bg-white border-2 border-purple-300 text-purple-700 font-black text-lg flex items-center justify-center btn-bounce">−</button>
-                        <input type="number" id="customCountInput" value="4" min="1" max="8" inputmode="numeric"
-                            class="w-16 bg-white border-2 border-purple-300 rounded-xl py-1.5 text-center font-black text-choco focus:outline-none focus:border-softPurple">
-                        <button type="button" onclick="adjustCustomCount(1)" class="w-9 h-9 rounded-xl bg-white border-2 border-purple-300 text-purple-700 font-black text-lg flex items-center justify-center btn-bounce">+</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 步驟 5: 寫作構思教學分析開關（預設關閉以加快生成速度） -->
+            <!-- 步驟 4: 寫作構思教學分析開關（預設關閉以加快生成速度） -->
             <div class="bg-softYellow/60 border-2 border-amber-200 rounded-2xl p-4 flex items-center justify-between gap-3">
                 <div>
                     <div class="flex items-center font-black text-choco text-sm sm:text-base">
-                        <span class="bg-amber-500 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs mr-2 shrink-0">5</span>
+                        <span class="bg-amber-500 text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs mr-2 shrink-0">4</span>
                         附帶「作文構思教學分析」💡
                     </div>
                     <p class="text-xs text-amber-800 mt-1 leading-relaxed">
@@ -453,7 +416,7 @@
                 <div class="no-print flex flex-wrap gap-2 pt-1 border-t border-orange-50">
                     <button type="button" onclick="copyAllContent()" class="flex-1 min-w-[110px] bg-mintGreen hover:bg-emerald-500 text-white px-3 py-2.5 rounded-xl text-xs sm:text-sm font-black shadow-sm flex items-center justify-center space-x-1.5 btn-bounce">
                         <i class="fa-regular fa-copy"></i>
-                        <span>複製全部</span>
+                        <span>複製內容</span>
                     </button>
                     <button type="button" onclick="shareContent()" class="flex-1 min-w-[110px] bg-skyBlue hover:bg-blue-500 text-white px-3 py-2.5 rounded-xl text-xs sm:text-sm font-black shadow-sm flex items-center justify-center space-x-1.5 btn-bounce">
                         <i class="fa-solid fa-share-nodes"></i>
@@ -467,14 +430,14 @@
                 </div>
             </div>
 
-            <!-- 篇數切換分頁標籤 (Tabs) -->
-            <div class="no-print flex overflow-x-auto gap-2 pb-1 no-scrollbar" id="articleTabs"></div>
+            <!-- 篇數切換分頁標籤（單篇時自動隱藏，僅在讀取舊版多篇紀錄時顯示） -->
+            <div class="no-print hidden flex overflow-x-auto gap-2 pb-1 no-scrollbar" id="articleTabs"></div>
 
-            <!-- 背景生成進度提示條（第 1 篇先顯示後，其餘篇數仍在背景完成時顯示） -->
+            <!-- 背景生成進度提示條（正文先顯示後，若教學分析仍在背景整理時顯示） -->
             <div id="bgProgressBanner" class="no-print hidden bg-sky-50 border-2 border-sky-200 text-sky-800 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-between gap-2">
                 <div class="flex items-center space-x-2 min-w-0">
                     <i class="fa-solid fa-spinner fa-spin text-skyBlue shrink-0"></i>
-                    <span id="bgProgressText" class="truncate">其餘篇數正在背景極速完成中...</span>
+                    <span id="bgProgressText" class="truncate">老師正在背景整理「構思大綱小教室」...</span>
                 </div>
                 <button type="button" onclick="cancelGeneration()" class="shrink-0 text-xs text-gray-500 hover:text-red-500 font-black px-2 py-1 rounded-lg hover:bg-white transition">停止</button>
             </div>
@@ -504,15 +467,19 @@
                     </div>
                 </div>
                 <button type="button" onclick="generateAnalysisOnDemand()" class="shrink-0 bg-warmOrange hover:bg-orange-500 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black shadow-sm btn-bounce">
-                    ✨ 補充構思教學分析
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>一鍵補充教學分析
                 </button>
             </div>
 
-            <!-- 底部貼心操作：換模式或寫新題目 -->
+            <!-- 底部貼心操作：同題目換新角度或寫新題目 -->
             <div class="no-print flex flex-wrap justify-center gap-2.5 pt-2">
+                <button type="button" onclick="regenerateDifferentAngle()" class="bg-gradient-to-r from-warmOrange to-orange-500 hover:from-orange-500 hover:to-warmOrange text-white px-5 py-3 rounded-2xl text-sm font-black shadow-sm flex items-center space-x-1.5 btn-bounce">
+                    <span>🎲</span>
+                    <span>同題目換個新角度再寫一篇</span>
+                </button>
                 <button type="button" onclick="scrollToConfig()" class="bg-white hover:bg-softYellow text-choco border-2 border-orange-200 px-5 py-3 rounded-2xl text-sm font-black shadow-sm flex items-center space-x-1.5 btn-bounce">
                     <i class="fa-solid fa-rotate-left text-warmOrange"></i>
-                    <span>修改條件 / 換個呈現模式</span>
+                    <span>修改條件 / 換新題目</span>
                 </button>
             </div>
         </section>
@@ -603,7 +570,6 @@
             wordCount: 300,
             userEditedWordCount: false,
             mode: 'full',           // 'mindmap' | 'outline' | 'full'
-            count: 1,               // 1 | 2 | 3 | 'other'
             includeAnalysis: false,
             generatedData: null,
             activeTabIndex: 0,
@@ -613,18 +579,38 @@
             clearHistoryConfirm: false,
             retryAfterKeySave: false,
             isSpeaking: false,
-            workingModel: 'gemini-3-flash-preview'
+            workingModel: 'gemini-2.5-flash',
+            // 記錄同一題目先前已寫過的切入角度，確保重複輸入同題目時每次都有新發揮
+            sessionAnglesByTopic: {}
         };
 
+        // 字體大小層級對應 CSS 類別
         const fontSizeClasses = ['reader-sm', 'reader-md', 'reader-lg'];
 
+        // 國小 1~6 年級選項與建議字數
         const elementaryList = [
-            { label: '1年級', val: '國小1年級', defaultWords: 100 },
-            { label: '2年級', val: '國小2年級', defaultWords: 150 },
-            { label: '3年級', val: '國小3年級', defaultWords: 300 },
-            { label: '4年級', val: '國小4年級', defaultWords: 350 },
-            { label: '5年級', val: '國小5年級', defaultWords: 450 },
-            { label: '6年級', val: '國小6年級', defaultWords: 500 }
+            { label: '小 1', val: '國小1年級', defaultWords: 100 },
+            { label: '小 2', val: '國小2年級', defaultWords: 150 },
+            { label: '小 3', val: '國小3年級', defaultWords: 300 },
+            { label: '小 4', val: '國小4年級', defaultWords: 350 },
+            { label: '小 5', val: '國小5年級', defaultWords: 450 },
+            { label: '小 6', val: '國小6年級', defaultWords: 500 }
+        ];
+
+        // 豐富多元的切入視角庫（同題目連續生成時自動輪替不重複）
+        const diverseAngleHints = [
+            '貼近日常家庭互動與溫馨陪伴的生活視角',
+            '從遇到小困難或挫折到克服與成長的轉折視角',
+            '充滿童趣想像、意外小插曲或逗趣笑料的活潑視角',
+            '運用五感描寫（視覺、聲音、氣味、觸感）的細膩觀察視角',
+            '從一個不起眼的小物品、小動作或聲音引出回憶的巧思視角',
+            '從同儕友誼、班級合作或校園課堂趣事切入的視角',
+            '從「原本害羞害怕」到「勇敢踏出第一步」的心情變化視角',
+            '從一場小小誤會到互相理解、破涕為笑的暖心視角',
+            '透過時間前後對比（以前與現在的自己）呈現進步的視角',
+            '結合大自然、季節變化或戶外走訪體驗的生動視角',
+            '從長輩、老師或身邊榜樣的一句話得到啟發的視角',
+            '透過換位思考、替別人著想而獲得感動的成熟視角'
         ];
 
         const juniorHighList = [
@@ -835,32 +821,6 @@
                     if (sub) sub.className = 'mode-sub text-xs text-gray-500';
                 }
             });
-        }
-
-        function selectCount(countVal) {
-            state.count = countVal;
-            const customBox = document.getElementById('customCountContainer');
-
-            document.querySelectorAll('.count-btn').forEach(btn => {
-                if (String(btn.dataset.count) === String(countVal)) {
-                    btn.className = 'count-btn py-3 rounded-2xl border-2 border-softPurple bg-softPurple text-white font-black text-sm sm:text-base shadow-sm btn-bounce';
-                } else {
-                    btn.className = 'count-btn py-3 rounded-2xl border-2 border-purple-200 bg-purple-50/50 text-choco font-black text-sm sm:text-base btn-bounce';
-                }
-            });
-
-            if (countVal === 'other') {
-                customBox.classList.remove('hidden');
-            } else {
-                customBox.classList.add('hidden');
-            }
-        }
-
-        function adjustCustomCount(delta) {
-            const input = document.getElementById('customCountInput');
-            const current = parseInt(input.value, 10) || 4;
-            const next = Math.min(8, Math.max(1, current + delta));
-            input.value = next;
         }
 
         function changeFontSize(delta) {
@@ -1084,93 +1044,179 @@
                     }
                 }
             }
-            throw lastError;
+            throw lastError || new Error('連線失敗');
         }
 
-        // 優先使用 gemini-3-flash-preview，遇到權限或暫時過載時自動切換備援端點
+        // 自動切換備援模型呼叫 Gemini API（會記住成功連通的模型以加快後續速度）
         async function callGeminiWithFallback(payload, signal) {
             const apiKey = getActiveApiKey();
-            const modelQueue = state.workingModel === 'gemini-2.5-flash'
-                ? ['gemini-2.5-flash', 'gemini-3-flash-preview']
-                : ['gemini-3-flash-preview', 'gemini-2.5-flash'];
+            const baseModels = ['gemini-2.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash-preview-09-2025'];
+            const modelsToTry = [
+                state.workingModel,
+                ...baseModels.filter(m => m !== state.workingModel)
+            ].filter(Boolean);
 
             let lastError = null;
-            for (let i = 0; i < modelQueue.length; i++) {
-                const modelName = modelQueue[i];
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            for (const model of modelsToTry) {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
                 try {
-                    const data = await fetchWithRetry(url, payload, signal, i === 0 ? 1 : 2);
-                    state.workingModel = modelName;
+                    const data = await fetchWithRetry(url, payload, signal, 1, 35000);
+                    state.workingModel = model;
                     return data;
                 } catch (err) {
                     if (err.name === 'AbortError') throw err;
                     lastError = err;
-                    // 若是 403、404、429、500、503 或逾時，嘗試切換備援模型提高成功率
-                    if ([403, 404, 429, 500, 503].includes(err.status) || err.isTimeout) {
-                        continue;
-                    }
-                    throw err;
+                    continue;
                 }
             }
-            throw lastError;
+            throw lastError || new Error('無法連線至 AI 服務');
         }
 
-        // 依指定模式組裝提示指令與 JSON Schema
+        // 依呈現模式產生對應的 JSON Schema 與字數引導提示
         function buildModeSchemaAndHint(mode, wordCount) {
-            const properties = {};
-            const required = [];
-            let instruction = '';
-
             if (mode === 'mindmap') {
-                instruction = `mindmapBranches 設計 4 個心智圖主幹，每主幹 3 個具體關鍵字或引導問句，協助寫出約 ${wordCount} 字作文。`;
-                properties.mindmapBranches = {
-                    type: "ARRAY",
-                    items: {
-                        type: "OBJECT",
-                        properties: {
-                            branchName: { type: "STRING" },
-                            keywords: { type: "ARRAY", items: { type: "STRING" } }
-                        },
-                        required: ["branchName", "keywords"]
-                    }
+                return {
+                    properties: {
+                        mindmapBranches: {
+                            type: "ARRAY",
+                            description: "4個主要心智圖發想分支",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    branchName: { type: "STRING", description: "分支主題名稱" },
+                                    keywords: {
+                                        type: "ARRAY",
+                                        items: { type: "STRING" },
+                                        description: "3到4個具體生動的延伸聯想詞或短句"
+                                    }
+                                },
+                                required: ["branchName", "keywords"]
+                            }
+                        }
+                    },
+                    required: ["mindmapBranches"],
+                    instruction: `請設計 4 個結構清楚的心智圖分支（mindmapBranches），每個分支提供 3～4 個具畫面感的關鍵詞或短句，方便孩子延伸寫出約 ${wordCount} 字作文。`
                 };
-                required.push("mindmapBranches");
-            } else if (mode === 'outline') {
-                instruction = `outlineSections 設計起承轉合 4 段大綱（對應約 ${wordCount} 字篇幅），每段附具體引導說明與 2 個適合該年級的好詞或成語。`;
-                properties.outlineSections = {
-                    type: "ARRAY",
-                    items: {
-                        type: "OBJECT",
-                        properties: {
-                            paragraphTitle: { type: "STRING" },
-                            guidePoints: { type: "STRING" },
-                            goodPhrases: { type: "ARRAY", items: { type: "STRING" } }
-                        },
-                        required: ["paragraphTitle", "guidePoints", "goodPhrases"]
-                    }
-                };
-                required.push("outlineSections");
-            } else {
-                instruction = `fullEssay 撰寫字數接近 ${wordCount} 字（誤差±15%內）的完整範文，自然分 3~4 段（低年級 2~3 段），段落間以 \\n 分隔，貼近台灣學生真實生活。`;
-                properties.fullEssay = { type: "STRING" };
-                required.push("fullEssay");
             }
-            return { properties, required, instruction };
+            if (mode === 'outline') {
+                return {
+                    properties: {
+                        outlineSections: {
+                            type: "ARRAY",
+                            description: "3到4段起承轉合的段落大綱",
+                            items: {
+                                type: "OBJECT",
+                                properties: {
+                                    paragraphTitle: { type: "STRING", description: "段落名稱（如：第一段（起）：破題引入）" },
+                                    guidePoints: { type: "STRING", description: "該段具體寫作引導與建議字數分配" },
+                                    goodPhrases: {
+                                        type: "ARRAY",
+                                        items: { type: "STRING" },
+                                        description: "2到4個適合該年級的好詞、成語或佳句"
+                                    }
+                                },
+                                required: ["paragraphTitle", "guidePoints", "goodPhrases"]
+                            }
+                        }
+                    },
+                    required: ["outlineSections"],
+                    instruction: `請規劃 3～4 段起承轉合的段落大綱（outlineSections），每段寫出明確下筆引導（guidePoints）並附上 2～4 個適合該年級的好詞成語（goodPhrases），整體規劃符合約 ${wordCount} 字篇幅。`
+                };
+            }
+            return {
+                properties: {
+                    fullEssay: {
+                        type: "STRING",
+                        description: `完整的台灣繁體中文範文，段落間以換行符號 \\n 分隔，總字數（含標點）精準貼近 ${wordCount} 字`
+                    }
+                },
+                required: ["fullEssay"],
+                instruction: `請直接寫出完整範文（fullEssay），分 3～4 段（段落間以換行分隔），語氣自然貼近該年級小朋友，總字數（含標點符號）盡量貼近 ${wordCount} 字。`
+            };
         }
 
-        // 生成單篇作文 / 心智圖 / 大綱（含解析驗証與自動重試保護）
-        async function generateSingleItem(signal, systemPrompt, topicInput, extraNote, grade, wordCount, mode, index, totalCount) {
-            const angleHints = [
-                '貼近日常家庭或校園生活的溫暖視角',
-                '從遇到小困難到克服與成長的轉折視角',
-                '充滿童趣想像或難忘回憶的獨特視角',
-                '細膩觀察與真誠內心感動的感性視角',
-                '從同儕友誼或師長啟發切入的視角',
-                '以具體事件為核心、起承轉合分明的敘事視角',
-                '運用五感描寫（看、聽、感受）的生動視角',
-                '從前後變化或時間對比切入的視角'
-            ];
-            const angleHint = angleHints[index % angleHints.length];
+        // 正規化題目字串，方便比對前後是否輸入相同題目
+        function normalizeTopicKey(topic) {
+            return String(topic || '').trim().replace(/[《》「」『』\s]/g, '');
+        }
+
+        // 收集同一題目先前已用過的切入方向與角度索引（整合本次操作與歷史紀錄）
+        function getPreviousAnglesForTopic(topic) {
+            const key = normalizeTopicKey(topic);
+            const seenTitles = new Set();
+            const usedHintIndexes = new Set();
+            const previousList = [];
+
+            const addEntry = (angleTitle, coreIdea, hintIndex) => {
+                if (typeof hintIndex === 'number' && hintIndex >= 0) {
+                    usedHintIndexes.add(hintIndex);
+                }
+                const cleanTitle = (angleTitle || '').trim();
+                if (cleanTitle && !seenTitles.has(cleanTitle)) {
+                    seenTitles.add(cleanTitle);
+                    previousList.push({
+                        angleTitle: cleanTitle,
+                        coreIdea: (coreIdea || '').trim()
+                    });
+                }
+            };
+
+            // 1. 先讀取本次工作階段記錄的角度
+            const sessionList = state.sessionAnglesByTopic[key] || [];
+            sessionList.forEach(entry => addEntry(entry.angleTitle, entry.coreIdea, entry.hintIndex));
+
+            // 2. 再讀取歷史紀錄中同一題目曾經產出過的角度
+            try {
+                const history = JSON.parse(localStorage.getItem('essayHelperHistory') || '[]');
+                if (Array.isArray(history)) {
+                    history.forEach(record => {
+                        if (normalizeTopicKey(record?.topic) === key && Array.isArray(record.items)) {
+                            record.items.forEach(it => {
+                                if (it && !it._error) {
+                                    addEntry(it.angleTitle, it.coreIdea, it._hintIndex);
+                                }
+                            });
+                        }
+                    });
+                }
+            } catch (e) {}
+
+            // 隨機挑選一個同題目尚未用過的切入視角；若全部輪完一輪則重新隨機抽選
+            const unusedIndexes = diverseAngleHints
+                .map((_, i) => i)
+                .filter(i => !usedHintIndexes.has(i));
+            const candidatePool = unusedIndexes.length > 0
+                ? unusedIndexes
+                : diverseAngleHints.map((_, i) => i);
+            const pickedHintIndex = candidatePool[Math.floor(Math.random() * candidatePool.length)];
+
+            return {
+                pickedHintIndex,
+                angleHint: diverseAngleHints[pickedHintIndex],
+                // 最多帶入最近 6 筆避免提示詞過長影響速度
+                recentAngles: previousList.slice(0, 6)
+            };
+        }
+
+        // 記錄某題目最新產出的切入方向，讓下次輸入同題目時必定換新內容
+        function rememberAngleForTopic(topic, item, hintIndex) {
+            const key = normalizeTopicKey(topic);
+            if (!key || !item || !item.angleTitle) return;
+            if (!state.sessionAnglesByTopic[key]) {
+                state.sessionAnglesByTopic[key] = [];
+            }
+            state.sessionAnglesByTopic[key].unshift({
+                angleTitle: item.angleTitle,
+                coreIdea: item.coreIdea || '',
+                hintIndex
+            });
+            if (state.sessionAnglesByTopic[key].length > 12) {
+                state.sessionAnglesByTopic[key] = state.sessionAnglesByTopic[key].slice(0, 12);
+            }
+        }
+
+        // 生成單篇作文 / 心智圖 / 大綱（含同題目避重複、解析驗證與自動重試保護）
+        async function generateSingleItem(signal, systemPrompt, topicInput, extraNote, grade, wordCount, mode, angleHint, previousAngles = []) {
             const { properties: modeProps, required: modeReq, instruction: modeInstruction } = buildModeSchemaAndHint(mode, wordCount);
 
             const itemProperties = {
@@ -1182,11 +1228,15 @@
             const requiredFields = ["angleTitle", "coreIdea", "highlightTips", ...modeReq];
 
             const extraLine = extraNote ? `\n融入素材：${extraNote}` : '';
-            const multiLine = totalCount > 1
-                ? `\n此為第 ${index + 1}/${totalCount} 篇，請採「${angleHint}」，題材勿重複。`
-                : `\n請採「${angleHint}」。`;
+            let avoidRepeatLine = '';
+            if (Array.isArray(previousAngles) && previousAngles.length > 0) {
+                const usedSummary = previousAngles
+                    .map((a, i) => `${i + 1}.「${a.angleTitle}」${a.coreIdea ? `（${a.coreIdea}）` : ''}`)
+                    .join('；');
+                avoidRepeatLine = `\n【重要避重複要求】先前已寫過以下切入角度：${usedSummary}。本次請務必採用全新、截然不同的故事場景、具體事件、角色互動與開頭寫法，切勿與上述內容雷同！`;
+            }
 
-            const userQuery = `題目：「${topicInput}」｜年級：${grade}｜字數：約 ${wordCount} 字｜模式：${modeNameMap[mode]}${extraLine}${multiLine}\n${modeInstruction}`;
+            const userQuery = `題目：「${topicInput}」｜年級：${grade}｜字數：約 ${wordCount} 字｜模式：${modeNameMap[mode]}${extraLine}\n本次請採「${angleHint}」發揮。${avoidRepeatLine}\n${modeInstruction}`;
 
             let lastErr = null;
             for (let attempt = 0; attempt < 2; attempt++) {
@@ -1196,7 +1246,7 @@
                     throw abortErr;
                 }
 
-                // 第 1 次使用嚴格 JSON Schema；若偶發格式異常或 400，第 2 次降級為純 JSON 模式重試
+                // 第 1 次使用嚴格 JSON Schema 並適度提高創意溫度，確保同題目每次都有新靈感
                 const payload = {
                     contents: [{
                         parts: [{
@@ -1208,6 +1258,7 @@
                     systemInstruction: { parts: [{ text: systemPrompt }] },
                     generationConfig: attempt === 0
                         ? {
+                            temperature: 0.9,
                             responseMimeType: "application/json",
                             responseSchema: {
                                 type: "OBJECT",
@@ -1215,7 +1266,10 @@
                                 required: requiredFields
                             }
                         }
-                        : { responseMimeType: "application/json" }
+                        : {
+                            temperature: 0.85,
+                            responseMimeType: "application/json"
+                        }
                 };
 
                 try {
@@ -1358,24 +1412,29 @@
                 banner.classList.add('hidden');
                 return;
             }
-            const total = state.generatedData.items.length;
-            const done = state.generatedData.items.filter(it => it !== null).length;
-            const pendingCount = total - done;
             const analysisPending = Boolean(state.generatedData.analysisLoading);
 
-            if (pendingCount > 0 || analysisPending) {
+            if (analysisPending) {
                 banner.classList.remove('hidden');
-                if (pendingCount > 0) {
-                    textEl.textContent = `已完成 ${done}/${total} 篇！其餘 ${pendingCount} 篇正在背景完成中，好了會自動出現...`;
-                } else {
-                    textEl.textContent = `作文已全數完成！正在整理「老師的構思大綱小教室」...`;
-                }
+                textEl.textContent = '內容已完成！老師正在背景整理「構思大綱小教室」...';
             } else {
                 banner.classList.add('hidden');
             }
         }
 
-        // 主流程：第 1 篇優先搶跑並立刻顯示，其餘篇數微錯開並行避免限流打結
+        // 同題目一鍵換新角度再寫一篇
+        function regenerateDifferentAngle() {
+            if (state.isGenerating) return;
+            if (state.generatedData && state.generatedData.topic) {
+                const topicEl = document.getElementById('essayTopic');
+                if (topicEl && !topicEl.value.trim()) {
+                    topicEl.value = state.generatedData.topic;
+                }
+            }
+            generateEssayHelper();
+        }
+
+        // 主流程：固定極速生成 1 篇；同題目每次自動避開先前角度發揮全新內容
         async function generateEssayHelper() {
             if (state.isGenerating) return;
 
@@ -1401,16 +1460,12 @@
                 wordInput.value = 2000;
             }
 
-            // 驗證篇數範圍 (1~8篇)
-            let actualCount = state.count;
-            if (state.count === 'other') {
-                const customInput = document.getElementById('customCountInput');
-                actualCount = Math.min(8, Math.max(1, parseInt(customInput.value, 10) || 4));
-                customInput.value = actualCount;
-            }
-
             const includeAnalysis = document.getElementById('includeAnalysis').checked;
             const extraNote = (document.getElementById('extraNoteInput')?.value || '').trim();
+
+            // 檢查同題目先前是否寫過，自動挑選不重複的新角度
+            const { pickedHintIndex, angleHint, recentAngles } = getPreviousAnglesForTopic(topicInput);
+            const isRepeatTopic = recentAngles.length > 0;
 
             // 停止任何正在播放的朗讀
             stopSpeaking();
@@ -1428,13 +1483,13 @@
 
             let hasShownResult = false;
             let fatalAuthError = null;
-            let firstGeneralError = null;
+            let mainArticleError = null;
 
-            // 先建立空的資料骨架，讓第一篇完成時即可立刻渲染顯示
+            // 建立單篇資料結構
             state.generatedData = {
                 topic: topicInput,
                 extraNote: extraNote,
-                items: new Array(actualCount).fill(null),
+                items: [null],
                 analysis: '',
                 analysisLoading: includeAnalysis,
                 meta: {
@@ -1442,7 +1497,7 @@
                     wordCount: wordCount,
                     mode: state.mode,
                     modeName: modeNameMap[state.mode],
-                    count: actualCount,
+                    count: 1,
                     includeAnalysis: includeAnalysis,
                     timestamp: new Date().toLocaleString('zh-TW', {
                         hour12: false,
@@ -1456,24 +1511,23 @@
             state.activeTabIndex = 0;
 
             updateLoadingProgress(
-                18,
-                actualCount === 1 ? '正在施展寫作魔法，馬上就好...' : `優先趕工第 1 篇，完成馬上先給您看！`,
+                22,
+                isRepeatTopic ? '正在為同一個題目發想全新角度...' : '正在極速施展寫作魔法，馬上就好...',
                 `為 ${state.grade} 量身構思《${topicInput}》中 ✨`
             );
             document.getElementById('loadingSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
 
             const systemPrompt = `你是台灣資深安親班國語文寫作老師，請全程使用台灣繁體中文與全形標點，詞彙與句型精準符合「${state.grade}」程度（國小低年級淺白活潑；中年級具基本成語修辭與起承轉合；高年級重情節轉折與反思；國中貼近會考立意與文采）。`;
 
-            // 等待首篇完成前的平滑進度推進
-            let smoothPct = 18;
+            // 等待完成前的平滑進度推進
+            let smoothPct = 22;
             const progressTimer = setInterval(() => {
-                if (!hasShownResult && smoothPct < 86) {
-                    smoothPct += 4;
+                if (!hasShownResult && smoothPct < 88) {
+                    smoothPct += 5;
                     updateLoadingProgress(smoothPct);
                 }
-            }, 550);
+            }, 450);
 
-            // 可中斷的微小錯開延遲（避免瞬間多筆連線同時撞上限流）
             const staggerWait = (ms) => new Promise(resolve => {
                 if (ms <= 0 || signal.aborted) return resolve();
                 const t = setTimeout(resolve, ms);
@@ -1483,71 +1537,47 @@
             try {
                 const taskPromises = [];
 
-                // 依序錯開啟動各篇：第 1 篇 0ms 立即搶跑，其餘篇數微錯開 450ms 並行
-                for (let idx = 0; idx < actualCount; idx++) {
-                    const p = (async () => {
-                        await staggerWait(idx * 450);
+                // 主文章立即 0ms 啟動，完成瞬間馬上呈現
+                const articlePromise = (async () => {
+                    try {
+                        const resultItem = await generateSingleItem(
+                            signal,
+                            systemPrompt,
+                            topicInput,
+                            extraNote,
+                            state.grade,
+                            wordCount,
+                            state.mode,
+                            angleHint,
+                            recentAngles
+                        );
                         if (signal.aborted) return;
-                        try {
-                            const resultItem = await generateSingleItem(
-                                signal,
-                                systemPrompt,
-                                topicInput,
-                                extraNote,
-                                state.grade,
-                                wordCount,
-                                state.mode,
-                                idx,
-                                actualCount
-                            );
-                            if (signal.aborted) return;
 
-                            state.generatedData.items[idx] = resultItem;
+                        resultItem._hintIndex = pickedHintIndex;
+                        state.generatedData.items[0] = resultItem;
+                        rememberAngleForTopic(topicInput, resultItem, pickedHintIndex);
 
-                            // 第一篇（或最快完成的那一篇）一完成就立刻顯示結果區！
-                            if (!hasShownResult) {
-                                hasShownResult = true;
-                                clearInterval(progressTimer);
-                                state.activeTabIndex = idx;
-                                document.getElementById('loadingSection').classList.add('hidden');
-                                renderResults(true);
-                                updateBgProgressBanner();
-                                if (actualCount > 1 || includeAnalysis) {
-                                    showToast(`第 ${idx + 1} 篇已先秀出！其餘內容正在背景完成中 ⚡`, '✨');
-                                }
-                            } else {
-                                updateBgProgressBanner();
-                                renderTabsOnly();
-                                if (state.activeTabIndex === idx) {
-                                    renderActiveArticle();
-                                }
-                            }
-                        } catch (err) {
-                            if (err.name === 'AbortError') return;
-                            if (err.status === 401 || err.status === 403) {
-                                fatalAuthError = err;
-                                state.abortController?.abort();
-                                return;
-                            }
-                            if (!firstGeneralError) firstGeneralError = err;
-                            state.generatedData.items[idx] = {
-                                _error: true,
-                                _errorMsg: err.isTimeout ? '回應逾時' : (err.status === 429 ? '請求稍頻繁' : '網路波動')
-                            };
-                            if (hasShownResult) {
-                                updateBgProgressBanner();
-                                renderTabsOnly();
-                                if (state.activeTabIndex === idx) renderActiveArticle();
-                            }
+                        hasShownResult = true;
+                        clearInterval(progressTimer);
+                        document.getElementById('loadingSection').classList.add('hidden');
+                        renderResults(true);
+                        updateBgProgressBanner();
+                    } catch (err) {
+                        if (err.name === 'AbortError') return;
+                        if (err.status === 401 || err.status === 403) {
+                            fatalAuthError = err;
+                            state.abortController?.abort();
+                            return;
                         }
-                    })();
-                    taskPromises.push(p);
-                }
+                        mainArticleError = err;
+                    }
+                })();
+                taskPromises.push(articlePromise);
 
-                // 若有開啟教學分析，錯開啟動同步並行生成
+                // 若有開啟教學分析，錯開 350ms 在背景同步生成，完全不拖慢主文章顯示
                 if (includeAnalysis) {
-                    const analysisP = (async () => {
-                        await staggerWait(actualCount * 450 + 250);
+                    const analysisPromise = (async () => {
+                        await staggerWait(350);
                         if (signal.aborted) return;
                         try {
                             const analysisText = await generateAnalysisOnly(
@@ -1580,49 +1610,33 @@
                             }
                         }
                     })();
-                    taskPromises.push(analysisP);
+                    taskPromises.push(analysisPromise);
                 }
 
                 await Promise.all(taskPromises);
                 clearInterval(progressTimer);
 
-                if (fatalAuthError) {
-                    throw fatalAuthError;
+                if (fatalAuthError) throw fatalAuthError;
+                if (signal.aborted) return;
+                if (mainArticleError || !state.generatedData.items[0] || state.generatedData.items[0]._error) {
+                    throw mainArticleError || new Error('生成失敗');
                 }
 
-                if (signal.aborted) {
-                    return;
-                }
+                renderAnalysisSection();
 
-                const validItems = state.generatedData.items.filter(it => it && !it._error);
-                if (validItems.length === 0) {
-                    throw firstGeneralError || new Error('生成失敗');
-                }
-
-                if (!hasShownResult) {
-                    state.activeTabIndex = state.generatedData.items.findIndex(it => it && !it._error);
-                    document.getElementById('loadingSection').classList.add('hidden');
-                    renderResults(true);
-                } else {
-                    renderTabsOnly();
-                    renderActiveArticle();
-                    renderAnalysisSection();
-                }
-
-                // 儲存歷史紀錄（保留已成功產出的篇數）
+                // 儲存歷史紀錄
                 const recordToSave = {
                     ...state.generatedData,
-                    items: validItems,
                     analysisLoading: false,
                     meta: {
                         ...state.generatedData.meta,
-                        count: validItems.length
+                        count: 1
                     }
                 };
                 saveToHistory(recordToSave);
                 showToast(
-                    validItems.length === actualCount ? '寫作魔法全部完成！' : `已完成 ${validItems.length} 篇靈感！`,
-                    '🎉'
+                    isRepeatTopic ? '已用全新角度為您寫好囉！' : '寫作魔法完成！',
+                    isRepeatTopic ? '✨' : '🎉'
                 );
 
             } catch (error) {
@@ -1648,16 +1662,16 @@
                 btn.classList.remove('opacity-60', 'cursor-not-allowed');
                 document.getElementById('loadingSection').classList.add('hidden');
                 updateBgProgressBanner();
-                renderTabsOnly();
                 renderAnalysisSection();
             }
         }
 
-        // 單篇偶發失誤時，一鍵只重試該篇（不影響其他已生成的篇數）
+        // 偶發失誤時單鍵重新生成
         async function retrySingleArticle(idx) {
             const data = state.generatedData;
             if (!data || !data.items[idx]) return;
 
+            const { pickedHintIndex, angleHint, recentAngles } = getPreviousAnglesForTopic(data.topic);
             data.items[idx] = null;
             renderTabsOnly();
             renderActiveArticle();
@@ -1673,16 +1687,19 @@
                     data.meta.grade,
                     data.meta.wordCount,
                     data.meta.mode,
-                    idx,
-                    data.items.length
+                    angleHint,
+                    recentAngles
                 );
+                resultItem._hintIndex = pickedHintIndex;
                 data.items[idx] = resultItem;
+                rememberAngleForTopic(data.topic, resultItem, pickedHintIndex);
+
                 renderTabsOnly();
                 if (state.activeTabIndex === idx) {
                     renderActiveArticle();
                 }
                 updateLatestHistoryRecord();
-                showToast(`第 ${idx + 1} 篇重新生成成功！`, '🎉');
+                showToast('重新生成成功！', '🎉');
             } catch (err) {
                 if (err.status === 401 || err.status === 403) {
                     data.items[idx] = { _error: true, _errorMsg: '金鑰權限需設定' };
@@ -1732,7 +1749,7 @@
                 if (state.activeTabIndex === idx) {
                     renderActiveArticle();
                 }
-                showToast(`已將第 ${idx + 1} 篇轉換成「${modeNameMap[targetMode]}」囉！`, '✨');
+                showToast(`已將這篇文章轉換成「${modeNameMap[targetMode]}」囉！`, '✨');
             } catch (err) {
                 item.convertingMode = null;
                 item.activeMode = previousMode;
@@ -1802,8 +1819,9 @@
             resultSec.classList.remove('hidden');
 
             document.getElementById('resultHeaderTitle').textContent = `題目：《${data.topic}》`;
+            const countSuffix = data.items.length > 1 ? ` ・ 共 ${data.items.length} 篇` : '';
             document.getElementById('resultHeaderMeta').textContent =
-                `${data.meta.grade} ・ 約 ${data.meta.wordCount} 字 ・ ${data.meta.modeName} ・ 共 ${data.items.length} 篇`;
+                `${data.meta.grade} ・ 約 ${data.meta.wordCount} 字 ・ ${data.meta.modeName}${countSuffix}`;
 
             updateBgProgressBanner();
             renderTabsOnly();
@@ -1819,6 +1837,14 @@
             const data = state.generatedData;
             const tabsContainer = document.getElementById('articleTabs');
             if (!data || !tabsContainer) return;
+
+            // 單篇時自動隱藏分頁列，讓手機版面更俐落清爽（讀取舊版多篇紀錄時仍支援切換）
+            if (data.items.length <= 1) {
+                tabsContainer.classList.add('hidden');
+                tabsContainer.innerHTML = '';
+                return;
+            }
+            tabsContainer.classList.remove('hidden');
 
             tabsContainer.innerHTML = data.items.map((item, idx) => {
                 const isActive = idx === state.activeTabIndex;
@@ -1885,27 +1911,27 @@
                 container.innerHTML = `
                     <div class="py-10 text-center space-y-3">
                         <div class="text-4xl animate-bounce">🦉</div>
-                        <div class="font-black text-choco text-base">第 ${state.activeTabIndex + 1} 篇正在趕工施展魔法中...</div>
-                        <p class="text-xs text-gray-500 font-bold">您可以先切換看其他已完成的篇數，這裡好了會自動出現喔！</p>
+                        <div class="font-black text-choco text-base">正在趕工施展魔法中...</div>
+                        <p class="text-xs text-gray-500 font-bold">馬上就好喔，請稍等幾秒鐘！</p>
                     </div>
                 `;
                 return;
             }
 
-            // 單篇偶發錯誤時，提供一鍵只重試本篇（保留其他篇）
+            // 偶發錯誤時提供一鍵重新生成
             if (item._error) {
                 const reasonText = item._errorMsg ? `（${escapeHtml(item._errorMsg)}）` : '';
                 container.innerHTML = `
                     <div class="py-8 text-center space-y-4">
                         <div class="text-4xl">💦</div>
                         <div class="space-y-1">
-                            <div class="font-black text-choco text-base">第 ${state.activeTabIndex + 1} 篇剛剛連線稍微打結了${reasonText}</div>
-                            <p class="text-xs text-gray-500 font-bold">其他篇完全不受影響，點擊下方按鈕就能單獨補生這一篇喔！</p>
+                            <div class="font-black text-choco text-base">剛剛連線稍微打結了${reasonText}</div>
+                            <p class="text-xs text-gray-500 font-bold">點擊下方按鈕就能再重新生成一次喔！</p>
                         </div>
                         <button type="button" onclick="retrySingleArticle(${state.activeTabIndex})"
                             class="bg-warmOrange hover:bg-orange-500 text-white font-black text-sm px-5 py-2.5 rounded-2xl shadow-sm inline-flex items-center space-x-2 btn-bounce">
                             <i class="fa-solid fa-rotate-right"></i>
-                            <span>重新生成第 ${state.activeTabIndex + 1} 篇</span>
+                            <span>重新生成這一篇</span>
                         </button>
                     </div>
                 `;
@@ -1914,6 +1940,8 @@
 
             const mode = getItemDisplayMode(item, data.meta.mode);
             const isConverting = Boolean(item.convertingMode && item.convertingMode === mode);
+            const isMultiLegacy = data.items.length > 1;
+            const directionBadge = isMultiLegacy ? `第 ${state.activeTabIndex + 1} 篇切入方向` : '✨ 本次切入方向';
 
             // 單篇三種呈現模式切換列（同一篇內容自由切換心智圖 / 段落大綱 / 完整範文）
             const modeTabs = [
@@ -1926,7 +1954,7 @@
                 <div class="border-b-2 border-dashed border-sky-100 pb-4 space-y-3">
                     <div class="flex items-center justify-between flex-wrap gap-2">
                         <span class="inline-block bg-sky-100 text-sky-800 text-xs font-black px-3 py-1 rounded-full">
-                            第 ${state.activeTabIndex + 1} 篇切入方向
+                            ${directionBadge}
                         </span>
                         <span class="text-xs font-bold text-gray-400">${escapeHtml(data.meta.grade)} ・ ${escapeHtml(modeNameMap[mode])}</span>
                     </div>
@@ -2094,7 +2122,7 @@
                     </div>
                     <button type="button" onclick="copySingleArticle()" class="text-xs sm:text-sm font-black text-skyBlue hover:text-sky-700 bg-sky-50 hover:bg-sky-100 px-4 py-2 rounded-xl flex items-center space-x-1.5 btn-bounce">
                         <i class="fa-regular fa-copy"></i>
-                        <span>只複製這一篇</span>
+                        <span>複製本篇內容</span>
                     </button>
                 </div>
             `;
@@ -2166,9 +2194,10 @@
         // ==========================================
         // 複製、分享與歷史紀錄功能
         // ==========================================
-        function formatArticleAsText(item, index, fallbackMode) {
+        function formatArticleAsText(item, index, fallbackMode, totalCount = 1) {
             const mode = getItemDisplayMode(item, fallbackMode);
-            let text = `【第 ${index + 1} 篇｜${modeNameMap[mode]}】${item.angleTitle}\n💡 核心主旨：${item.coreIdea}\n\n`;
+            const prefix = totalCount > 1 ? `第 ${index + 1} 篇｜` : '';
+            let text = `【${prefix}${modeNameMap[mode]}】${item.angleTitle}\n💡 核心主旨：${item.coreIdea}\n\n`;
             if (mode === 'mindmap' && item.mindmapBranches) {
                 item.mindmapBranches.forEach((b, i) => {
                     text += `◆ 分支 ${i + 1}｜${b.branchName}：${(b.keywords || []).join('、')}\n`;
@@ -2196,7 +2225,7 @@
 
             d.items.forEach((item, idx) => {
                 if (!item || item._error) return;
-                fullText += formatArticleAsText(item, idx, d.meta.mode) + `\n------------------------------\n\n`;
+                fullText += formatArticleAsText(item, idx, d.meta.mode, d.items.length) + `\n------------------------------\n\n`;
             });
 
             if (d.meta.includeAnalysis && d.analysis) {
@@ -2209,18 +2238,18 @@
             if (!state.generatedData) return;
             const item = state.generatedData.items[state.activeTabIndex];
             if (!item || item._error) {
-                showToast('這一篇還在生成中，請稍等幾秒再複製喔！', '⏳');
+                showToast('內容還在生成中，請稍等幾秒再複製喔！', '⏳');
                 return;
             }
             const text = `作文題目：《${state.generatedData.topic}》（${state.generatedData.meta.grade}）\n\n` +
-                         formatArticleAsText(item, state.activeTabIndex, state.generatedData.meta.mode);
+                         formatArticleAsText(item, state.activeTabIndex, state.generatedData.meta.mode, state.generatedData.items.length);
             executeCopy(text, '已複製本篇內容！');
         }
 
         function copyAllContent() {
             const fullText = buildFullExportText();
             if (!fullText) return;
-            executeCopy(fullText, '已複製全部篇數與分析內容！');
+            executeCopy(fullText, '已複製全部內容！');
         }
 
         // 手機原生分享 (支援 Android / iOS 直接分享到 LINE 或備忘錄)，不支援時自動降級為複製
@@ -2335,6 +2364,7 @@
                 const wordCount = escapeHtml(record?.meta?.wordCount || '');
                 const modeName = escapeHtml(record?.meta?.modeName || '');
                 const count = Array.isArray(record?.items) ? record.items.length : (record?.meta?.count || 0);
+                const firstAngle = escapeHtml(record?.items?.[0]?.angleTitle || '');
                 const timestamp = escapeHtml(record?.meta?.timestamp || '');
 
                 return `
@@ -2342,11 +2372,12 @@
                         class="group cursor-pointer bg-cream hover:bg-softYellow/60 border-2 border-orange-100 hover:border-warmOrange rounded-2xl p-3.5 transition flex items-start justify-between gap-2">
                         <div class="min-w-0 flex-1 space-y-1">
                             <div class="font-black text-choco text-sm sm:text-base truncate">《${topic}》</div>
+                            ${firstAngle ? `<div class="text-xs font-bold text-amber-800 truncate">切入：${firstAngle}</div>` : ''}
                             <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-gray-500">
                                 ${grade ? `<span class="bg-white px-2 py-0.5 rounded-lg border border-orange-100 text-amber-800">${grade}</span>` : ''}
                                 ${wordCount ? `<span class="bg-white px-2 py-0.5 rounded-lg border border-orange-100">約 ${wordCount} 字</span>` : ''}
                                 ${modeName ? `<span class="bg-sky-50 text-sky-700 px-2 py-0.5 rounded-lg">${modeName}</span>` : ''}
-                                <span>共 ${count} 篇</span>
+                                ${count > 1 ? `<span>共 ${count} 篇</span>` : ''}
                             </div>
                             ${timestamp ? `<div class="text-[11px] text-gray-400 font-medium">${timestamp}</div>` : ''}
                         </div>
