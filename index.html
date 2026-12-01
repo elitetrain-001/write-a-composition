@@ -269,6 +269,13 @@
         .reader-md { font-size: 1.05rem; line-height: 1.95; }
         .reader-lg { font-size: 1.22rem; line-height: 2.05; }
 
+        /* 專業作文老師紅筆眉批樣式 */
+        .teacher-redpen {
+            border-left: 3px solid #FB7185;
+            background-color: #FFF1F2;
+            color: #9F1239;
+        }
+
         /* 列印 / 存成 PDF 專屬學習單排版 */
         @media print {
             body {
@@ -503,16 +510,16 @@
             </button>
         </section>
 
-        <!-- 載入進度區塊 (含極速平滑進度條、即時耗時與取消按鈕) -->
+        <!-- 載入進度區塊 (含平滑進度條、即時耗時與取消按鈕) -->
         <section id="loadingSection" class="no-print hidden bg-white rounded-[2rem] p-6 sm:p-8 shadow-cute border-4 theme-result-border text-center space-y-4">
             <div class="inline-block text-5xl animate-bounce">🦉</div>
             <div>
                 <div class="inline-flex items-center space-x-1 bg-amber-100 text-amber-800 text-[11px] font-black px-2.5 py-0.5 rounded-full mb-1.5">
-                    <i class="fa-solid fa-bolt text-warmOrange"></i>
-                    <span>極速模式運作中</span>
+                    <i class="fa-solid fa-feather-pointed text-warmOrange"></i>
+                    <span>專業作文老師精雕細琢中</span>
                 </div>
-                <h3 class="text-lg sm:text-xl font-black text-choco" id="loadingTitle">貓頭鷹老師正在施展寫作魔法...</h3>
-                <p class="text-xs sm:text-sm text-gray-500 font-bold mt-1" id="loadingTip">正在依照年級調整詞彙難易度與段落結構 ✨</p>
+                <h3 class="text-lg sm:text-xl font-black text-choco" id="loadingTitle">貓頭鷹老師正在構思與潤飾佳作...</h3>
+                <p class="text-xs sm:text-sm text-gray-500 font-bold mt-1" id="loadingTip">正在依照年級課綱精心規劃「起、承、轉、合」段落與修辭 ✨</p>
             </div>
 
             <!-- 真實平滑進度條 -->
@@ -721,10 +728,11 @@
             clearHistoryConfirm: false,
             retryAfterKeySave: false,
             isSpeaking: false,
-            // 優先採用最新極速模型，減少多餘試錯與等待時間
+            showTeacherNotes: true, // 是否於完整範文顯示「段落架構標籤與老師紅筆眉批」
+            // 優先採用高品質主力模型
             workingModel: 'gemini-3-flash-preview',
-            // 記錄各模型是否支援極速低延遲思考設定（避免重複觸發 400 試探）
-            fastThinkingSupport: {},
+            // 記錄各模型是否支援思考層級參數（避免重複觸發 400 試探）
+            thinkingSupport: {},
             // 記錄同一題目先前已寫過的切入角度，確保重複輸入同題目時每次都有新發揮
             sessionAnglesByTopic: {}
         };
@@ -1070,40 +1078,7 @@
             const stepEl = document.getElementById('loadingStepText');
             const tipEl = document.getElementById('loadingTip');
 
-            const safePct = Math.min(99, Math.max(5, Math.round(percent)));
-            if (bar) bar.style.width = `${safePct}%`;
-            if (pctEl) {
-                pctEl.textContent = elapsedSec !== null
-                    ? `${safePct}% ・ ${elapsedSec.toFixed(1)} 秒`
-                    : `${safePct}%`;
-            }
-            if (stepText && stepEl) stepEl.textContent = stepText;
-            if (tipText && tipEl) tipEl.textContent = tipText;
-        }
-
-        // 從 Gemini 回應安全擷取所有非思考文字內容
-        function extractGeminiText(result) {
-            const parts = result?.candidates?.[0]?.content?.parts;
-            if (!Array.isArray(parts)) return '';
-            return parts
-                .filter(p => !p.thought && typeof p.text === 'string')
-                .map(p => p.text)
-                .join('')
-                .trim();
-        }
-
-        // 將模型偶發雙重跳脫的字面 \n、\\n 或 \r\n 統一轉換成真正的換行符號
-        function normalizeLineBreaks(str) {
-            if (typeof str !== 'string') return '';
-            return str
-                .replace(/\\+r\\+n/g, '\n')
-                .replace(/\\+n/g, '\n')
-                .replace(/\\+r/g, '\n')
-                .replace(/\r\n/g, '\n')
-                .replace(/\r/g, '\n');
-        }
-
-        // 清理單篇回傳物件中的所有換行格式，避免畫面出現字面上的 \n
+        // 清理單篇回傳物件中的所有換行格式，並整合結構化段落陣列（確保 100% 正確分段）
         function normalizeParsedItem(item) {
             if (!item || typeof item !== 'object') return item;
             if (typeof item.angleTitle === 'string') {
@@ -1112,15 +1087,48 @@
             if (typeof item.coreIdea === 'string') {
                 item.coreIdea = normalizeLineBreaks(item.coreIdea).replace(/\n+/g, ' ').trim();
             }
-            if (typeof item.fullEssay === 'string') {
+            if (typeof item.teacherComment === 'string') {
+                item.teacherComment = normalizeLineBreaks(item.teacherComment).trim();
+            }
+            // 正規化結構化段落陣列（每個物件包含段落架構、正文、老師紅筆眉批）
+            if (Array.isArray(item.essayParagraphs) && item.essayParagraphs.length > 0) {
+                item.essayParagraphs = item.essayParagraphs
+                    .map((p, idx) => {
+                        if (typeof p === 'string') {
+                            const txt = normalizeLineBreaks(p).replace(/\n+/g, '').trim();
+                            return txt ? { stage: `第 ${idx + 1} 段`, content: txt, teacherNote: '' } : null;
+                        }
+                        if (p && typeof p === 'object') {
+                            const txt = normalizeLineBreaks(p.content || p.text || '').replace(/\n+/g, '').trim();
+                            if (!txt) return null;
+                            return {
+                                stage: normalizeLineBreaks(p.stage || `第 ${idx + 1} 段`).replace(/\n+/g, ' ').trim(),
+                                content: txt,
+                                teacherNote: normalizeLineBreaks(p.teacherNote || '').replace(/\n+/g, ' ').trim()
+                            };
+                        }
+                        return null;
+                    })
+                    .filter(Boolean);
+                // 同步組裝出乾淨的分段純文字，確保複製、朗讀、模式轉換完全一致
+                if (item.essayParagraphs.length > 0) {
+                    item.fullEssay = item.essayParagraphs.map(p => p.content).join('\n\n');
+                }
+            } else if (typeof item.fullEssay === 'string') {
                 item.fullEssay = normalizeLineBreaks(item.fullEssay).trim();
             }
+
             if (Array.isArray(item.outlineSections)) {
                 item.outlineSections = item.outlineSections.map(sec => ({
                     ...sec,
                     paragraphTitle: normalizeLineBreaks(sec?.paragraphTitle || '').replace(/\n+/g, ' ').trim(),
                     guidePoints: normalizeLineBreaks(sec?.guidePoints || '').trim()
                 }));
+            }
+            if (Array.isArray(item.highlightTips)) {
+                item.highlightTips = item.highlightTips
+                    .map(t => normalizeLineBreaks(String(t || '')).replace(/\n+/g, ' ').trim())
+                    .filter(Boolean);
             }
             return item;
         }
@@ -1196,7 +1204,9 @@
                 return Array.isArray(item.outlineSections) && item.outlineSections.length > 0;
             }
             if (mode === 'full') {
-                return typeof item.fullEssay === 'string' && item.fullEssay.trim().length > 0;
+                const hasParaArr = Array.isArray(item.essayParagraphs) && item.essayParagraphs.length > 0;
+                const hasStr = typeof item.fullEssay === 'string' && item.fullEssay.trim().length > 0;
+                return hasParaArr || hasStr;
             }
             return false;
         }
@@ -1212,97 +1222,31 @@
         }
 
         // 含單次逾時保護與指數退避重試 (1s, 2s, 4s) 的 API 呼叫函式
-        async function fetchWithRetry(url, payload, signal, maxRetries = 2, timeoutMs = 35000) {
+        async function fetchWithRetry(url, payload, signal, maxRetries = 2, timeoutMs = 45000) {
             let lastError = null;
             for (let attempt = 0; attempt <= maxRetries; attempt++) {
                 if (signal && signal.aborted) {
                     const abortErr = new Error('已取消請求');
                     abortErr.name = 'AbortError';
-                    throw abortErr;
-                }
-
-                // 為每次請求建立獨立逾時控制，避免單一請求卡死
-                const attemptController = new AbortController();
-                const onOuterAbort = () => attemptController.abort();
-                if (signal) signal.addEventListener('abort', onOuterAbort, { once: true });
-                const timerId = setTimeout(() => attemptController.abort(), timeoutMs);
-
-                try {
-                    const response = await fetch(url, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload),
-                        signal: attemptController.signal
-                    });
-
-                    clearTimeout(timerId);
-                    if (signal) signal.removeEventListener('abort', onOuterAbort);
-
-                    if (!response.ok) {
-                        const errBody = await response.text().catch(() => '');
-                        const err = new Error(`HTTP ${response.status}: ${errBody}`);
-                        err.status = response.status;
-                        // 參數錯誤或金鑰權限錯誤不重試，直接交由外層處理
-                        if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 404) {
-                            throw err;
-                        }
-                        throw err;
-                    }
-
-                    return await response.json();
-                } catch (err) {
-                    clearTimeout(timerId);
-                    if (signal) signal.removeEventListener('abort', onOuterAbort);
-
-                    // 使用者主動取消
-                    if (signal && signal.aborted) {
-                        const abortErr = new Error('已取消請求');
-                        abortErr.name = 'AbortError';
-                        throw abortErr;
-                    }
-
-                    // 單次請求逾時
-                    if (err.name === 'AbortError') {
-                        const timeoutErr = new Error('連線回應逾時');
-                        timeoutErr.isTimeout = true;
-                        lastError = timeoutErr;
-                    } else {
-                        if (err.status === 400 || err.status === 401 || err.status === 403 || err.status === 404) {
-                            throw err;
-                        }
-                        lastError = err;
-                    }
-
-                    if (attempt < maxRetries) {
-                        await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, attempt)));
-                    }
-                }
-            }
-            throw lastError || new Error('連線失敗');
-        }
-
-        // 針對不同 Gemini 模型組裝極速思考設定（大幅縮短 90% 等待停滯時間）
-        function buildFastPayloadForModel(basePayload, model) {
+        // 為不同模型組裝「品質優先、兼顧效率」的平衡思考設定（不再關閉思考導致文筆生硬）
+        function buildBalancedPayloadForModel(basePayload, model) {
             const cloned = {
                 ...basePayload,
                 generationConfig: { ...(basePayload.generationConfig || {}) }
             };
-            // 若先前已確認該模型不支援極速思考參數，直接回傳原設定避免額外來回
-            if (state.fastThinkingSupport[model] === false) {
-                return { payload: cloned, usedFastThinking: false };
+            if (state.thinkingSupport[model] === false) {
+                return { payload: cloned, usedThinkingCfg: false };
             }
+            // Gemini 3 採用 LOW 思考層級：保留完整的構思、分段與修辭潤飾能力，同時避免過度延遲
             if (model.startsWith('gemini-3')) {
-                cloned.generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
-                return { payload: cloned, usedFastThinking: true };
+                cloned.generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
+                return { payload: cloned, usedThinkingCfg: true };
             }
-            if (model.startsWith('gemini-2.5')) {
-                cloned.generationConfig.thinkingConfig = { thinkingBudget: 0 };
-                return { payload: cloned, usedFastThinking: true };
-            }
-            return { payload: cloned, usedFastThinking: false };
+            // Gemini 2.5 保留預設思考能力，絕不關閉思考以免降低作文品質
+            return { payload: cloned, usedThinkingCfg: false };
         }
 
-        // 自動切換備援模型呼叫 Gemini API（優先極速低延遲模式，並自動相容降級）
+        // 自動切換備援模型呼叫 Gemini API（兼顧專業寫作品質與穩定度）
         async function callGeminiWithFallback(payload, signal) {
             const apiKey = getActiveApiKey();
             const baseModels = ['gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-preview-09-2025'];
@@ -1314,21 +1258,21 @@
             let lastError = null;
             for (const model of modelsToTry) {
                 const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-                const { payload: fastPayload, usedFastThinking } = buildFastPayloadForModel(payload, model);
+                const { payload: tunedPayload, usedThinkingCfg } = buildBalancedPayloadForModel(payload, model);
 
                 try {
-                    const data = await fetchWithRetry(url, fastPayload, signal, 1, 28000);
+                    const data = await fetchWithRetry(url, tunedPayload, signal, 1, 42000);
                     state.workingModel = model;
-                    if (usedFastThinking) state.fastThinkingSupport[model] = true;
+                    if (usedThinkingCfg) state.thinkingSupport[model] = true;
                     return data;
                 } catch (err) {
                     if (err.name === 'AbortError') throw err;
 
-                    // 若因部分端點暫不支援 thinkingConfig 回傳 HTTP 400，立刻移除該參數並重試同模型
-                    if (usedFastThinking && err.status === 400) {
-                        state.fastThinkingSupport[model] = false;
+                    // 若部分端點暫不支援 thinkingConfig 回傳 HTTP 400，立刻退回原設定重試同模型
+                    if (usedThinkingCfg && err.status === 400) {
+                        state.thinkingSupport[model] = false;
                         try {
-                            const data = await fetchWithRetry(url, payload, signal, 1, 28000);
+                            const data = await fetchWithRetry(url, payload, signal, 1, 42000);
                             state.workingModel = model;
                             return data;
                         } catch (retryErr) {
@@ -1345,22 +1289,67 @@
             throw lastError || new Error('無法連線至 AI 服務');
         }
 
-        // 依呈現模式產生對應的 JSON Schema 與字數引導提示
-        function buildModeSchemaAndHint(mode, wordCount) {
+        // 依據國小低/中/高年級與國中會考標準，建立專業作文老師系統指導準則
+        function getGradePedagogyGuide(grade, wordCount) {
+            let levelRubric = '';
+            if (grade === '國小1年級' || grade === '國小2年級') {
+                levelRubric = `【國小低年級（${grade}）教學標準】
+- 語氣童真自然、句子完整通順，多用具體動作、疊字詞（如：亮晶晶、笑咪咪）、生動聲音詞與簡短對話。
+- 避免艱深文言或成人說教口吻；透過「時間／地點＋發生的好玩事情＋心裡開心的感覺」建立分段概念。`;
+            } else if (grade === '國小3年級' || grade === '國小4年級') {
+                levelRubric = `【國小中年級（${grade}）教學標準】
+- 具備清晰的「起、承、轉、合」段落層次，每段只講一個重點，嚴禁寫成「後來…然後…最後…」流水帳。
+- 善用五感摹寫（看到的顏色、聽到的聲音、聞到的氣味、手摸的感覺）、自然譬喻／擬人修辭，並恰當融入 2～3 個中年級常學成語。`;
+            } else if (grade === '國小5年級' || grade === '國小6年級') {
+                levelRubric = `【國小高年級（${grade}）教學標準】
+- 結構嚴謹完整（4 段起承轉合），強調「事件波折、情緒轉折與人物神態細節刻畫」，讓畫面躍然紙上。
+- 詞彙豐富精準，靈活運用譬喻、排比、映襯或心理獨白；結尾須從具體事件自然昇華出真誠體悟，不可生硬喊口號。`;
+            } else {
+                levelRubric = `【國中會考五～六級分（${grade}）教學標準】
+- 嚴格對標台灣國中教育會考高分寫作水準：立意深刻、以小見大、剪裁得宜、首尾呼應。
+- 結構採 4 段（或 4～5 段）層層遞進，善用情境破題或倒敘法、細膩意象描寫、對比映襯與內在思辨，文筆流暢優美且情感真摯動人。`;
+            }
+
+            return `你是台灣擁有二十年教學經驗的資深國小、國中專業作文名師（專長台灣 108 課綱寫作教學與國中會考作文評閱）。
+請全程使用道地的台灣繁體中文與標準全形標點符號（「」、，。！？……）。
+${levelRubric}
+【專業作品鐵律】
+1. 絕對不可交差了事或把全文擠成一段：所有作品必須具備專業老師示範水準，段落分明、脈絡流暢、細節生動。
+2. 教學點評須具體指出修辭名稱（如譬喻、擬人、視覺摹寫、首尾呼應、開門見山等）與可模仿的寫作手法，讓安親班老師與家長能直接拿來教孩子。
+3. 總篇幅與字數規劃須誠實貼近目標字數（約 ${wordCount} 字）。`;
+        }
+
+        // 依呈現模式與目標字數產生對應的 JSON Schema 與專業段落引導
+        function buildModeSchemaAndHint(mode, wordCount, grade) {
+            // 依字數與年級決定最標準的段落數
+            const isJuniorHigh = String(grade || '').startsWith('國中');
+            let paraCountRule = '4 個自然段（起、承、轉、合）';
+            let paraCountNum = '4';
+            if (wordCount <= 130) {
+                paraCountRule = '3 個自然段（第一段：開頭破題、第二段：具體經過與細節、第三段：心情與結尾）';
+                paraCountNum = '3';
+            } else if (wordCount <= 260) {
+                paraCountRule = '3 個自然段（起、承轉、合）';
+                paraCountNum = '3';
+            } else if (isJuniorHigh && wordCount >= 550) {
+                paraCountRule = '4 到 5 個自然段（起：情境破題、承：鋪陳細節、轉：衝突轉折或深刻觀察、合：昇華反思與首尾呼應）';
+                paraCountNum = '4～5';
+            }
+
             if (mode === 'mindmap') {
                 return {
                     properties: {
                         mindmapBranches: {
                             type: "ARRAY",
-                            description: "4個主要心智圖發想分支",
+                            description: "4個依寫作邏輯（起承轉合／五感／事件轉折）展開的專業心智圖分支",
                             items: {
                                 type: "OBJECT",
                                 properties: {
-                                    branchName: { type: "STRING", description: "分支主題名稱" },
+                                    branchName: { type: "STRING", description: "分支主題名稱（如：一、破題畫面（起））" },
                                     keywords: {
                                         type: "ARRAY",
                                         items: { type: "STRING" },
-                                        description: "3到4個具體生動的延伸聯想詞或短句"
+                                        description: "3到4個具體具畫面感的延伸素材、感官細節或短句（避免空泛單詞）"
                                     }
                                 },
                                 required: ["branchName", "keywords"]
@@ -1368,7 +1357,7 @@
                         }
                     },
                     required: ["mindmapBranches"],
-                    instruction: `請設計 4 個結構清楚的心智圖分支（mindmapBranches），每個分支提供 3～4 個具畫面感的關鍵詞或短句，方便孩子延伸寫出約 ${wordCount} 字作文。`
+                    instruction: `請以專業作文老師帶領發想的方式，設計 4 個層次分明的心智圖分支（mindmapBranches），依序引導開頭破題、具體事件細節、轉折或感官描寫、心得昇華；每個分支提供 3～4 個有畫面感的關鍵素材短句，幫助孩子順利展開約 ${wordCount} 字作文。`
                 };
             }
             if (mode === 'outline') {
@@ -1376,16 +1365,16 @@
                     properties: {
                         outlineSections: {
                             type: "ARRAY",
-                            description: "3到4段起承轉合的段落大綱",
+                            description: `${paraCountNum} 段結構嚴謹的專業作文段落大綱`,
                             items: {
                                 type: "OBJECT",
                                 properties: {
-                                    paragraphTitle: { type: "STRING", description: "段落名稱（如：第一段（起）：破題引入）" },
-                                    guidePoints: { type: "STRING", description: "該段具體寫作引導與建議字數分配" },
+                                    paragraphTitle: { type: "STRING", description: "段落架構與建議字數（如：第一段（起・破題引入）｜約 60 字）" },
+                                    guidePoints: { type: "STRING", description: "具體下筆引導：包含本段要寫的畫面、引導提問與如何自然銜接下一段" },
                                     goodPhrases: {
                                         type: "ARRAY",
                                         items: { type: "STRING" },
-                                        description: "2到4個適合該年級的好詞、成語或佳句"
+                                        description: "3到4個精準符合該年級程度的好詞、成語或示範佳句"
                                     }
                                 },
                                 required: ["paragraphTitle", "guidePoints", "goodPhrases"]
@@ -1393,18 +1382,39 @@
                         }
                     },
                     required: ["outlineSections"],
-                    instruction: `請規劃 3～4 段起承轉合的段落大綱（outlineSections），每段寫出明確下筆引導（guidePoints）並附上 2～4 個適合該年級的好詞成語（goodPhrases），整體規劃符合約 ${wordCount} 字篇幅。`
+                    instruction: `請規劃 ${paraCountRule} 的專業段落大綱（outlineSections）：每段標題須標明「起承轉合」功能與建議字數配比（總和約 ${wordCount} 字），引導說明要能直接帶著小朋友下筆寫出畫面與情緒，並每段精選 3～4 個符合 ${grade} 的好詞、成語或示範短句。`
                 };
             }
             return {
                 properties: {
-                    fullEssay: {
-                        type: "STRING",
-                        description: `完整的台灣繁體中文範文，分成 3 到 4 個自然段落並直接換行分段（請勿輸出字面上的反斜線與 n），總字數（含標點）精準貼近 ${wordCount} 字`
+                    essayParagraphs: {
+                        type: "ARRAY",
+                        description: `完整的台灣繁體中文分段落範文陣列，務必嚴格分成 ${paraCountRule}，陣列中每個元素代表一個獨立完整的自然段`,
+                        items: {
+                            type: "OBJECT",
+                            properties: {
+                                stage: {
+                                    type: "STRING",
+                                    description: "該段結構定位（例如：第一段（起・破題引入）、第二段（承・細寫經過）、第三段（轉・情感轉折）、第四段（合・首尾呼應））"
+                                },
+                                content: {
+                                    type: "STRING",
+                                    description: "該段完整的作文正文純文字（不加段落編號與段首空格，文字生動有細節、符合該年級最佳示範文采）"
+                                },
+                                teacherNote: {
+                                    type: "STRING",
+                                    description: "專業老師紅筆眉批（一句精準到位的講評，指出本段運用的修辭技巧、描寫亮點或結構功用，例如：運用聽覺摹寫與開門見山法，瞬間把讀者帶進現場！）"
+                                }
+                            },
+                            required: ["stage", "content", "teacherNote"]
+                        }
                     }
                 },
-                required: ["fullEssay"],
-                instruction: `請直接寫出完整範文（fullEssay），分成 3～4 段並直接換行分段，切勿在內文中輸出「\\n」字元；語氣自然貼近該年級小朋友，總字數（含標點符號）盡量貼近 ${wordCount} 字。`
+                required: ["essayParagraphs"],
+                instruction: `請以專業名師示範水準撰寫完整範文（essayParagraphs）：
+1. 【強制分段】必須在 essayParagraphs 陣列中嚴格分成 ${paraCountRule}（陣列長度即為段落數，絕對不可把整篇文章塞在同一個元素裡！）。
+2. 【字數精準】將所有段落的 content 合計起來，總字數（含全形標點符號）務必精準貼近 ${wordCount} 字（誤差控制在 ±15% 內，絕不可偷工減料大幅縮水）。
+3. 【紅筆眉批】每一段都要附上精準專業的 teacherNote（老師眉批），讓老師與家長一目了然每段的寫作心法。`
             };
         }
 
@@ -1470,50 +1480,37 @@
                 recentAngles: previousList.slice(0, 6)
             };
         }
-
-        // 記錄某題目最新產出的切入方向，讓下次輸入同題目時必定換新內容
-        function rememberAngleForTopic(topic, item, hintIndex) {
-            const key = normalizeTopicKey(topic);
-            if (!key || !item || !item.angleTitle) return;
-            if (!state.sessionAnglesByTopic[key]) {
-                state.sessionAnglesByTopic[key] = [];
-            }
-            state.sessionAnglesByTopic[key].unshift({
-                angleTitle: item.angleTitle,
-                coreIdea: item.coreIdea || '',
-                hintIndex
-            });
-            if (state.sessionAnglesByTopic[key].length > 15) {
-                state.sessionAnglesByTopic[key] = state.sessionAnglesByTopic[key].slice(0, 15);
-            }
-        }
-
-        // 生成單篇作文 / 心智圖 / 大綱（含極速輸出上限、同題目避重複與自動重試保護）
+        // 生成單篇作文 / 心智圖 / 大綱（專業師資品質優先，含結構化強制分段與同題目避重複）
         async function generateSingleItem(signal, systemPrompt, topicInput, extraNote, grade, wordCount, mode, angleHint, previousAngles = []) {
-            const { properties: modeProps, required: modeReq, instruction: modeInstruction } = buildModeSchemaAndHint(mode, wordCount);
+            const { properties: modeProps, required: modeReq, instruction: modeInstruction } = buildModeSchemaAndHint(mode, wordCount, grade);
 
             const itemProperties = {
-                angleTitle: { type: "STRING", description: "簡潔吸睛的切入角度標題" },
-                coreIdea: { type: "STRING", description: "一句淺顯易懂的核心主旨" },
-                highlightTips: { type: "ARRAY", items: { type: "STRING" }, description: "2個適合該年級的寫作亮點" },
+                angleTitle: { type: "STRING", description: "具吸引力且貼合題目的立意切入標題" },
+                coreIdea: { type: "STRING", description: "清楚點出本篇中心思想與情感主軸的一句話" },
+                teacherComment: { type: "STRING", description: "專業作文老師的整體總評與伴讀引導（約 60～100 字，點出本篇最值得小朋友學習的結構、選材或情感表現，以及老師/家長可以怎麼提問引導孩子改寫成自己的經驗）" },
+                highlightTips: {
+                    type: "ARRAY",
+                    items: { type: "STRING" },
+                    description: "3個具體可模仿的寫作技法與修辭重點（需明確舉出技巧名稱與效果）"
+                },
                 ...modeProps
             };
-            const requiredFields = ["angleTitle", "coreIdea", "highlightTips", ...modeReq];
+            const requiredFields = ["angleTitle", "coreIdea", "teacherComment", "highlightTips", ...modeReq];
 
-            const extraLine = extraNote ? `\n融入素材：${extraNote}` : '';
+            const extraLine = extraNote ? `\n指定融入的小朋友想法或素材：${extraNote}` : '';
             let avoidRepeatLine = '';
             if (Array.isArray(previousAngles) && previousAngles.length > 0) {
                 const usedSummary = previousAngles
                     .map((a, i) => `${i + 1}.「${a.angleTitle}」`)
                     .join('、');
-                avoidRepeatLine = `\n避開已寫角度（${usedSummary}），改用全新事件與開頭。`;
+                avoidRepeatLine = `\n【避重複要求】先前已示範過這些角度（${usedSummary}），本次請務必選用完全不同的生活事件、切入角度與開頭方式。`;
             }
 
-            const userQuery = `題目：「${topicInput}」｜${grade}｜約${wordCount}字｜${modeNameMap[mode]}${extraLine}\n切入：「${angleHint}」。${avoidRepeatLine}\n${modeInstruction}`;
-            // 依模式與字數估算充足但不冗長的輸出上限，加速生成並確保 JSON 完整不截斷
+            const userQuery = `作文題目：「${topicInput}」\n學生年級：${grade}\n目標字數：約 ${wordCount} 字\n呈現模式：${modeNameMap[mode]}${extraLine}\n本次切入視角：「${angleHint}」${avoidRepeatLine}\n\n${modeInstruction}`;
+            // 給予充裕的輸出額度，確保完整分段、細膩文筆與老師紅筆眉批絕不被截斷
             const maxTokens = mode === 'full'
-                ? Math.max(900, Math.min(3200, Math.round(wordCount * 2.8) + 450))
-                : 1100;
+                ? Math.max(2200, Math.min(4096, Math.round(wordCount * 4.5) + 1200))
+                : 2000;
 
             let lastErr = null;
             for (let attempt = 0; attempt < 2; attempt++) {
@@ -1523,7 +1520,7 @@
                     throw abortErr;
                 }
 
-                // 第 1 次使用嚴格 JSON Schema 並適度提高創意溫度，確保同題目每次都有新靈感
+                // 溫度設於 0.78：兼具創意選材、流暢文采與嚴謹段落結構
                 const payload = {
                     contents: [{
                         parts: [{
@@ -1535,7 +1532,7 @@
                     systemInstruction: { parts: [{ text: systemPrompt }] },
                     generationConfig: attempt === 0
                         ? {
-                            temperature: 0.88,
+                            temperature: 0.78,
                             maxOutputTokens: maxTokens,
                             responseMimeType: "application/json",
                             responseSchema: {
@@ -1545,7 +1542,7 @@
                             }
                         }
                         : {
-                            temperature: 0.82,
+                            temperature: 0.75,
                             maxOutputTokens: maxTokens,
                             responseMimeType: "application/json"
                         }
@@ -1557,6 +1554,10 @@
                     const parsed = normalizeParsedItem(safeParseJSON(rawText));
                     if (!parsed || !parsed.angleTitle || !hasModeData(parsed, mode)) {
                         throw new Error('回傳欄位不完整');
+                    }
+                    // 額外防呆：完整範文模式必須至少有 2 個段落（防止極少數模型回傳單一長段）
+                    if (mode === 'full' && Array.isArray(parsed.essayParagraphs) && parsed.essayParagraphs.length < 2 && attempt === 0) {
+                        throw new Error('段落數不足，重新生成標準分段範文');
                     }
                     parsed.activeMode = mode;
                     parsed.convertingMode = null;
@@ -1579,12 +1580,15 @@
             const grade = data.meta.grade;
             const wordCount = data.meta.wordCount;
             const topic = data.topic;
-            const systemPrompt = `你是台灣資深安親班國語文寫作老師，請全程使用台灣繁體中文與全形標點，詞彙與句型精準符合「${grade}」程度。`;
+            const systemPrompt = getGradePedagogyGuide(grade, wordCount);
 
             // 整理這篇文章已經有的內容當作唯一依據，確保轉換後是完全同一篇故事與立意
             let existingSource = `切入角度標題：${item.angleTitle}\n核心主旨：${item.coreIdea}\n`;
             if (hasModeData(item, 'full')) {
-                existingSource += `\n【現有完整範文】\n${item.fullEssay}\n`;
+                const essayText = Array.isArray(item.essayParagraphs) && item.essayParagraphs.length > 0
+                    ? item.essayParagraphs.map(p => `【${p.stage}】${p.content}`).join('\n')
+                    : item.fullEssay;
+                existingSource += `\n【現有完整範文】\n${essayText}\n`;
             } else if (hasModeData(item, 'outline')) {
                 existingSource += `\n【現有段落大綱】\n` + item.outlineSections.map((s, i) =>
                     `第${i + 1}段 ${s.paragraphTitle}：${s.guidePoints}（詞句：${(s.goodPhrases || []).join('、')}）`
@@ -1595,11 +1599,11 @@
                 ).join('\n') + '\n';
             }
 
-            const { properties: modeProps, required: modeReq, instruction: modeInstruction } = buildModeSchemaAndHint(targetMode, wordCount);
-            const userQuery = `題目：「${topic}」｜${grade}｜約${wordCount}字\n\n現有內容：\n${existingSource}\n請延續相同切入角度、故事情節與核心主旨，轉成「${modeNameMap[targetMode]}」。\n${modeInstruction}`;
+            const { properties: modeProps, required: modeReq, instruction: modeInstruction } = buildModeSchemaAndHint(targetMode, wordCount, grade);
+            const userQuery = `題目：「${topic}」｜${grade}｜目標字數約 ${wordCount} 字\n\n現有內容：\n${existingSource}\n請完整延續相同的切入角度、故事情節與核心主旨，以專業作文老師示範品質轉換成「${modeNameMap[targetMode]}」。\n${modeInstruction}`;
             const maxTokens = targetMode === 'full'
-                ? Math.max(900, Math.min(3200, Math.round(wordCount * 2.8) + 450))
-                : 1100;
+                ? Math.max(2200, Math.min(4096, Math.round(wordCount * 4.5) + 1200))
+                : 2000;
 
             let lastErr = null;
             for (let attempt = 0; attempt < 2; attempt++) {
@@ -1614,6 +1618,7 @@
                     systemInstruction: { parts: [{ text: systemPrompt }] },
                     generationConfig: attempt === 0
                         ? {
+                            temperature: 0.72,
                             maxOutputTokens: maxTokens,
                             responseMimeType: "application/json",
                             responseSchema: {
@@ -1622,7 +1627,7 @@
                                 required: modeReq
                             }
                         }
-                        : { maxOutputTokens: maxTokens, responseMimeType: "application/json" }
+                        : { temperature: 0.72, maxOutputTokens: maxTokens, responseMimeType: "application/json" }
                 };
 
                 try {
@@ -1631,6 +1636,9 @@
                     const parsed = normalizeParsedItem(safeParseJSON(rawText));
                     if (!parsed || !hasModeData(parsed, targetMode)) {
                         throw new Error('轉換欄位不完整');
+                    }
+                    if (targetMode === 'full' && Array.isArray(parsed.essayParagraphs) && parsed.essayParagraphs.length < 2 && attempt === 0) {
+                        throw new Error('段落數不足');
                     }
                     return parsed;
                 } catch (err) {
@@ -1644,21 +1652,23 @@
             throw lastErr;
         }
 
-        // 生成老師的「構思大綱」教學分析（精煉重點，加速生成）
+        // 生成老師的「構思大綱」專業教學分析
         async function generateAnalysisOnly(signal, systemPrompt, topicInput, extraNote, grade, wordCount) {
-            const extraLine = extraNote ? `（素材：${extraNote}）` : '';
-            const userQuery = `針對題目「${topicInput}」${extraLine}（${grade}，約 ${wordCount} 字），用親切條理的繁體中文 Markdown 寫一份簡明「構思大綱教學指南」（約 250~380 字）：
-### 1. 審題小秘訣
-點出關鍵字與核心情感，教孩子不離題。
-### 2. 起、承、轉、合這樣想
-用簡單提問引導每段寫法與字數分配。
-### 3. 避開常見地雷區
-提醒 ${grade} 最易變成流水帳的地方與引導技巧。`;
+            const extraLine = extraNote ? `（指定素材：${extraNote}）` : '';
+            const userQuery = `請針對作文題目「${topicInput}」${extraLine}（對象：${grade}，約 ${wordCount} 字），用溫暖專業、條理分明的台灣繁體中文 Markdown，為安親班老師與家長撰寫一份實戰級「構思大綱教學指南」（約 400～550 字）：
+### 1. 審題破題與立意核心
+精準點出題目「題眼」（關鍵字），教老師與家長如何用 2 個具體提問幫孩子挖掘生活經驗、避免離題。
+### 2. 起、承、轉、合逐段構思公式
+明確列出每一段的寫作任務、建議字數配比，以及段與段之間的自然過渡句示範。
+### 3. ${grade} 常見地雷與「流水帳升級」示範
+指出這個年級寫此題最容易踩的雷（例如流水帳或空泛結尾），並給出一組簡短的「❌ 普通寫法 → ✅ 升級寫法」對照範例。
+### 4. 本題加分修辭與好詞百寶箱
+推薦 2 種最適合本題的修辭技巧，協助孩子把文章寫得更有畫面感。`;
 
             const payload = {
                 contents: [{ parts: [{ text: userQuery }] }],
                 systemInstruction: { parts: [{ text: systemPrompt }] },
-                generationConfig: { maxOutputTokens: 900 }
+                generationConfig: { temperature: 0.72, maxOutputTokens: 1800 }
             };
 
             const result = await callGeminiWithFallback(payload, signal);
@@ -1796,30 +1806,30 @@
 
             updateLoadingProgress(
                 15,
-                isRepeatTopic ? '正在發想全新不重複角度...' : '極速連線生成中...',
-                `為 ${state.grade} 量身構思《${topicInput}》中 ✨`,
+                isRepeatTopic ? '正在發想全新不重複角度...' : '正在審題與規劃起承轉合...',
+                `老師正為 ${state.grade} 精心構思《${topicInput}》段落與修辭 ✨`,
                 0
             );
             document.getElementById('loadingSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-            const systemPrompt = `你是台灣安親班作文老師，全程用台灣繁體中文與全形標點，語氣與詞彙精準貼合「${state.grade}」程度（低年級淺白活潑；中年級具起承轉合與基礎成語；高年級重情節轉折與反思；國中貼近會考文采）。`;
+            const systemPrompt = getGradePedagogyGuide(state.grade, wordCount);
 
-            // 平滑漸近進度條 + 即時秒數，避免在 92% 停滯不動的焦慮感
+            // 平滑漸近進度條 + 即時秒數，讓老師清楚掌握進度
             const startTimeMs = Date.now();
             const progressTips = [
-                '正在依照年級挑選最適合的詞彙與句型 ✨',
-                '正在構思生動有趣的起承轉合段落 ✏️',
-                '正在潤飾文字細節，馬上就能給小朋友看囉 🚀'
+                '正在依照年級課綱審題並挑選最適合的切入題材 ✨',
+                '正在精心鋪排「起、承、轉、合」段落與感官細節 ✏️',
+                '正在加上專業老師紅筆眉批與修辭潤飾，馬上就好囉 🖍️'
             ];
             const progressTimer = setInterval(() => {
                 if (hasShownResult) return;
                 const elapsedSec = (Date.now() - startTimeMs) / 1000;
-                // 採用平滑漸近公式：前段快速推進，接近尾聲仍持續微幅前進至 96%
-                const smoothPct = Math.min(96, 15 + 81 * (1 - Math.exp(-elapsedSec / 3.2)));
-                const tipIdx = elapsedSec < 2.2 ? 0 : (elapsedSec < 4.5 ? 1 : 2);
-                const stepLabel = elapsedSec < 2.5
-                    ? (isRepeatTopic ? '正在發想全新角度...' : '極速構思內容中...')
-                    : (elapsedSec < 5.5 ? '正在組織文字與段落...' : '即將完成最後潤飾...');
+                // 採用平滑漸近公式：穩健推進至 96%
+                const smoothPct = Math.min(96, 15 + 81 * (1 - Math.exp(-elapsedSec / 4.5)));
+                const tipIdx = elapsedSec < 2.8 ? 0 : (elapsedSec < 6.0 ? 1 : 2);
+                const stepLabel = elapsedSec < 3.0
+                    ? (isRepeatTopic ? '正在發想全新不重複角度...' : '正在審題與構思大綱...')
+                    : (elapsedSec < 7.0 ? '正在分段撰寫與修辭潤飾...' : '正在加上老師紅筆眉批與總評...');
                 updateLoadingProgress(smoothPct, stepLabel, progressTips[tipIdx], elapsedSec);
             }, 150);
 
@@ -1931,8 +1941,8 @@
                 saveToHistory(recordToSave);
                 const totalSec = ((Date.now() - startTimeMs) / 1000).toFixed(1);
                 showToast(
-                    isRepeatTopic ? `已用全新角度寫好囉（耗時 ${totalSec} 秒）！` : `寫作魔法完成（耗時 ${totalSec} 秒）！`,
-                    '⚡'
+                    isRepeatTopic ? `已用全新角度精心寫好囉（耗時 ${totalSec} 秒）！` : `專業指導作品完成（耗時 ${totalSec} 秒）！`,
+                    '✨'
                 );
 
             } catch (error) {
@@ -1972,7 +1982,7 @@
             renderTabsOnly();
             renderActiveArticle();
 
-            const systemPrompt = `你是台灣資深安親班國語文寫作老師，請全程使用台灣繁體中文與全形標點，詞彙與句型精準符合「${data.meta.grade}」程度（國小低年級淺白活潑；中年級具基本成語修辭與起承轉合；高年級重情節轉折與反思；國中貼近會考立意與文采）。`;
+            const systemPrompt = getGradePedagogyGuide(data.meta.grade, data.meta.wordCount);
 
             try {
                 const resultItem = await generateSingleItem(
@@ -2075,7 +2085,7 @@
                 analysisCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
 
-            const systemPrompt = `你是台灣資深安親班國語文寫作老師，請全程使用台灣繁體中文與全形標點，詞彙與句型精準符合「${data.meta.grade}」程度。`;
+            const systemPrompt = getGradePedagogyGuide(data.meta.grade, data.meta.wordCount);
             try {
                 const analysisText = await generateAnalysisOnly(
                     null,
@@ -2314,90 +2324,90 @@
                                     'border-skyBlue bg-sky-50/70',
                                     'border-mintGreen bg-emerald-50/70',
                                     'border-softPurple bg-purple-50/70',
-                                    'border-warmOrange bg-orange-50/70'
-                                ];
-                                const badgeColors = ['bg-skyBlue', 'bg-mintGreen', 'bg-softPurple', 'bg-warmOrange'];
-                                const colorClass = colors[bIdx % colors.length];
-                                const badgeClass = badgeColors[bIdx % badgeColors.length];
+            // 模式 3：完整範文（支援結構化強制分段與專業老師紅筆眉批切換）
+            else if (mode === 'full' && hasModeData(item, 'full')) {
+                const hasStructuredParas = Array.isArray(item.essayParagraphs) && item.essayParagraphs.length > 0;
+                const paraList = hasStructuredParas
+                    ? item.essayParagraphs
+                    : normalizeLineBreaks(item.fullEssay || '')
+                        .split(/\n+/)
+                        .map(p => p.trim())
+                        .filter(Boolean)
+                        .map((txt, idx) => ({ stage: `第 ${idx + 1} 段`, content: txt, teacherNote: '' }));
 
-                                return `
-                                    <div class="rounded-2xl border-2 ${colorClass} p-4 space-y-2.5">
-                                        <div class="flex items-center space-x-2">
-                                            <span class="${badgeClass} text-white text-xs font-black px-2.5 py-1 rounded-lg shrink-0">分支 ${bIdx + 1}</span>
-                                            <h4 class="font-black text-choco text-base">${escapeHtml(branch.branchName)}</h4>
-                                        </div>
-                                        <div class="mindmap-branch space-y-2">
-                                            ${(branch.keywords || []).map(kw => `
-                                                <div class="bg-white px-3 py-2 rounded-xl ${readerClass} font-bold text-gray-700 shadow-sm border border-gray-100 flex items-start">
-                                                    <span class="text-warmOrange mr-1.5 shrink-0">•</span>
-                                                    <span>${escapeHtml(kw)}</span>
-                                                </div>
-                                            `).join('')}
-                                        </div>
-                                    </div>
-                                `;
-                            }).join('')}
-                        </div>
-                    </div>
-                `;
-            }
-            // 模式 2：段落大綱
-            else if (mode === 'outline' && Array.isArray(item.outlineSections)) {
-                html += `
-                    <div class="space-y-4 py-2">
-                        ${item.outlineSections.map((sec, sIdx) => `
-                            <div class="bg-cream rounded-2xl p-4 sm:p-5 border-2 border-amber-100 space-y-2.5">
-                                <h4 class="font-black text-amber-900 text-base sm:text-lg flex items-center">
-                                    <span class="bg-warmOrange text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs mr-2 shrink-0">${sIdx + 1}</span>
-                                    <span>${escapeHtml(sec.paragraphTitle)}</span>
-                                </h4>
-                                <p class="text-choco ${readerClass} pl-8 font-medium">
-                                    ${escapeHtml(sec.guidePoints)}
-                                </p>
-                                ${sec.goodPhrases && sec.goodPhrases.length > 0 ? `
-                                    <div class="pl-8 pt-1 flex flex-wrap gap-1.5 items-center">
-                                        <span class="text-xs font-black text-emerald-700">✨ 推薦詞句：</span>
-                                        ${sec.goodPhrases.map(p => `<span class="bg-emerald-100/90 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-lg">${escapeHtml(p)}</span>`).join('')}
-                                    </div>
-                                ` : ''}
-                            </div>
-                        `).join('')}
-                    </div>
-                `;
-            }
-            // 模式 3：完整範文
-            else if (mode === 'full' && item.fullEssay) {
-                const cleanEssay = normalizeLineBreaks(item.fullEssay);
-                const paragraphs = cleanEssay.split(/\n+/).map(p => p.trim()).filter(Boolean);
-                // 計算含標點符號之實際字數（台灣作文稿紙標準）
-                const charCount = cleanEssay.replace(/\s+/g, '').length;
+                // 僅計算純正文之實際稿紙字數（含標點符號，不含眉批與段標）
+                const pureTextForCount = paraList.map(p => p.content).join('').replace(/\s+/g, '');
+                const charCount = pureTextForCount.length;
                 const supportsSpeech = ('speechSynthesis' in window);
+                const hasAnyNote = paraList.some(p => p.teacherNote && p.teacherNote.trim().length > 0);
 
                 html += `
                     <div class="space-y-3 py-1">
                         <div class="flex items-center justify-between flex-wrap gap-2">
-                            ${supportsSpeech ? `
-                                <button type="button" id="speakBtn" onclick="toggleSpeakEssay()"
-                                    class="no-print text-xs sm:text-sm font-black text-warmOrange bg-orange-50 hover:bg-orange-100 border border-orange-200 px-3.5 py-2 rounded-xl flex items-center space-x-1.5 btn-bounce">
-                                    <i class="fa-solid fa-volume-high"></i>
-                                    <span>朗讀給小朋友聽</span>
-                                </button>
-                            ` : '<div></div>'}
-                            <span class="text-xs font-bold text-gray-500 bg-gray-100 px-3 py-1.5 rounded-xl">稿紙字數約 ${charCount} 字</span>
+                            <div class="flex items-center flex-wrap gap-2">
+                                ${supportsSpeech ? `
+                                    <button type="button" id="speakBtn" onclick="toggleSpeakEssay()"
+                                        class="no-print text-xs sm:text-sm font-black text-warmOrange bg-orange-50 hover:bg-orange-100 border border-orange-200 px-3.5 py-2 rounded-xl flex items-center space-x-1.5 btn-bounce">
+                                        <i class="fa-solid fa-volume-high"></i>
+                                        <span>朗讀給小朋友聽</span>
+                                    </button>
+                                ` : ''}
+                                ${hasAnyNote ? `
+                                    <button type="button" onclick="toggleTeacherNotes()"
+                                        class="no-print text-xs sm:text-sm font-black px-3.5 py-2 rounded-xl border flex items-center space-x-1.5 btn-bounce ${state.showTeacherNotes ? 'text-rose-700 bg-rose-50 hover:bg-rose-100 border-rose-200' : 'text-gray-600 bg-gray-100 hover:bg-gray-200 border-gray-200'}">
+                                        <span>🖍️</span>
+                                        <span>${state.showTeacherNotes ? '隱藏老師眉批' : '顯示老師眉批'}</span>
+                                    </button>
+                                ` : ''}
+                            </div>
+                            <span class="text-xs font-bold text-gray-600 bg-gray-100 px-3 py-1.5 rounded-xl">共 ${paraList.length} 段 ・ 稿紙字數約 ${charCount} 字</span>
                         </div>
-                        <div class="bg-cream/90 rounded-2xl p-5 sm:p-6 border-2 border-orange-100 space-y-4 text-choco ${readerClass} font-medium">
-                            ${paragraphs.map(p => `<p class="indent-8 text-justify">${escapeHtml(p)}</p>`).join('')}
+
+                        <!-- 稿紙風格分段範文區 -->
+                        <div class="bg-cream/90 rounded-2xl p-5 sm:p-7 border-2 border-orange-100 space-y-5 text-choco ${readerClass} font-medium">
+                            ${paraList.map((para, pIdx) => `
+                                <div class="space-y-2 ${pIdx > 0 && state.showTeacherNotes && hasAnyNote ? 'pt-3 border-t border-dashed border-orange-200/70' : ''}">
+                                    ${state.showTeacherNotes && hasAnyNote && para.stage ? `
+                                        <div class="flex items-center">
+                                            <span class="inline-flex items-center bg-amber-100/90 text-amber-900 text-[11px] sm:text-xs font-black px-2.5 py-0.5 rounded-lg border border-amber-200">
+                                                📑 ${escapeHtml(para.stage)}
+                                            </span>
+                                        </div>
+                                    ` : ''}
+                                    <p class="indent-8 text-justify tracking-wide">${escapeHtml(para.content)}</p>
+                                    ${state.showTeacherNotes && para.teacherNote ? `
+                                        <div class="teacher-redpen rounded-r-xl px-3.5 py-2 text-xs sm:text-sm font-bold leading-relaxed flex items-start space-x-1.5">
+                                            <span class="shrink-0">🖍️</span>
+                                            <span><strong class="font-black">老師眉批：</strong>${escapeHtml(para.teacherNote)}</span>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            `).join('')}
                         </div>
                     </div>
                 `;
             }
 
-            // 老師劃重點
+            // 專業老師整體總評與伴讀引導建議
+            if (!isConverting && item.teacherComment && item.teacherComment.trim()) {
+                html += `
+                    <div class="bg-gradient-to-r from-rose-50/90 to-amber-50/90 rounded-2xl p-4 sm:p-5 border-2 border-rose-200/80 mt-4 space-y-1.5">
+                        <div class="font-black text-rose-900 text-sm sm:text-base flex items-center">
+                            <span class="mr-1.5 text-lg">🧑‍🏫</span> 專業老師總評與伴讀引導
+                        </div>
+                        <p class="text-xs sm:text-sm text-choco font-medium leading-relaxed text-justify">
+                            ${escapeHtml(item.teacherComment)}
+                        </p>
+                    </div>
+                `;
+            }
+
+            // 老師劃重點（寫作技法與修辭解析）
             if (!isConverting && Array.isArray(item.highlightTips) && item.highlightTips.length > 0) {
                 html += `
-                    <div class="bg-sky-50/80 rounded-2xl p-4 border border-sky-200 mt-4">
+                    <div class="bg-sky-50/80 rounded-2xl p-4 border border-sky-200 mt-3">
                         <div class="font-black text-sky-900 text-sm mb-2 flex items-center">
-                            <i class="fa-solid fa-star text-yellow-400 mr-1.5"></i> 老師劃重點（寫作小秘訣）
+                            <i class="fa-solid fa-star text-yellow-400 mr-1.5"></i> 老師劃重點（寫作技法與修辭解析）
                         </div>
                         <ul class="space-y-1.5 text-xs sm:text-sm text-sky-900 font-medium">
                             ${item.highlightTips.map(tip => `<li class="flex items-start"><span class="mr-1.5 shrink-0">🔸</span><span>${escapeHtml(tip)}</span></li>`).join('')}
@@ -2427,7 +2437,14 @@
             container.innerHTML = html;
         }
 
-        // 瀏覽器內建中文語音朗讀（對國小低年級小朋友特別有幫助）
+        // 切換完整範文中「段落架構標籤與老師紅筆眉批」的顯示狀態
+        function toggleTeacherNotes() {
+            state.showTeacherNotes = !state.showTeacherNotes;
+            renderActiveArticle();
+            showToast(state.showTeacherNotes ? '已開啟段落架構與老師眉批 🖍️' : '已切換為純淨作文閱讀模式 📖', '✨');
+        }
+
+        // 瀏覽器內建中文語音朗讀（僅朗讀純淨作文正文，對國小低年級小朋友特別有幫助）
         function toggleSpeakEssay() {
             if (!('speechSynthesis' in window)) {
                 showToast('目前的瀏覽器不支援語音朗讀功能', '🔇');
@@ -2439,11 +2456,13 @@
             }
 
             const item = state.generatedData?.items?.[state.activeTabIndex];
-            if (!item || !item.fullEssay) return;
+            if (!item || !hasModeData(item, 'full')) return;
 
             try {
                 window.speechSynthesis.cancel();
-                const cleanEssay = normalizeLineBreaks(item.fullEssay).replace(/\n+/g, ' ');
+                const cleanEssay = (Array.isArray(item.essayParagraphs) && item.essayParagraphs.length > 0)
+                    ? item.essayParagraphs.map(p => p.content).join('。')
+                    : normalizeLineBreaks(item.fullEssay || '').replace(/\n+/g, '。');
                 const utterance = new SpeechSynthesisUtterance(`${state.generatedData.topic}。${cleanEssay}`);
                 utterance.lang = 'zh-TW';
                 utterance.rate = 0.92; // 稍微放慢語速，讓小朋友聽得更清楚
@@ -2507,11 +2526,24 @@
                         text += `  推薦詞句：${s.goodPhrases.join('、')}\n`;
                     }
                 });
-            } else if (mode === 'full' && item.fullEssay) {
-                text += `${normalizeLineBreaks(item.fullEssay).trim()}\n`;
+            } else if (mode === 'full' && hasModeData(item, 'full')) {
+                if (Array.isArray(item.essayParagraphs) && item.essayParagraphs.length > 0) {
+                    text += item.essayParagraphs.map(p => `　　${p.content}`).join('\n\n') + '\n';
+                    if (state.showTeacherNotes && item.essayParagraphs.some(p => p.teacherNote)) {
+                        text += `\n🖍️ 老師段落眉批：\n`;
+                        item.essayParagraphs.forEach(p => {
+                            if (p.teacherNote) text += `・【${p.stage}】${p.teacherNote}\n`;
+                        });
+                    }
+                } else {
+                    text += `${normalizeLineBreaks(item.fullEssay).trim()}\n`;
+                }
+            }
+            if (item.teacherComment && item.teacherComment.trim()) {
+                text += `\n🧑‍🏫 專業老師總評與伴讀引導：\n${item.teacherComment.trim()}\n`;
             }
             if (item.highlightTips && item.highlightTips.length) {
-                text += `\n★ 寫作小秘訣：\n- ${item.highlightTips.join('\n- ')}\n`;
+                text += `\n★ 寫作技法與修辭解析：\n- ${item.highlightTips.join('\n- ')}\n`;
             }
             return text;
         }
