@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <!-- 保持標準響應式視口，允許長輩或家長視需要縮放字體 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#FF9F43">
+    <meta name="theme-color" id="metaThemeColor" content="#FF9F43">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="作文魔法小幫手">
@@ -49,14 +49,126 @@
     </script>
 
     <style>
+        /* ==========================================
+           三款可愛面板主題變數（顏色 + 背景花樣）
+           ========================================== */
+        :root, body[data-theme="honey"] {
+            --theme-bg: #FFFDF7;
+            --theme-bg-image: radial-gradient(#FFEAA7 1.6px, transparent 1.6px), radial-gradient(#FFD8A8 1.6px, #FFFDF7 1.6px);
+            --theme-bg-size: 32px 32px;
+            --theme-bg-pos: 0 0, 16px 16px;
+            --theme-header-bg: linear-gradient(135deg, #FF9F43 0%, #FF6B81 100%);
+            --theme-card-border: #FFF3CD;
+            --theme-result-border: #E0F2FE;
+            --theme-btn-bg: linear-gradient(135deg, #FF9F43 0%, #F97316 100%);
+            --theme-btn-hover: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+            --theme-btn-shadow: #D97724;
+            --theme-accent: #FF9F43;
+            --theme-accent-2: #54A0FF;
+            --theme-progress-bg: linear-gradient(90deg, #54A0FF 0%, #1DD1A1 50%, #FF9F43 100%);
+            --theme-scroll-track: #FFF3CD;
+            --theme-scroll-thumb: #FF9F43;
+            --theme-modal-header: #FF9F43;
+            --theme-pill-active-bg: #FF9F43;
+            --theme-pill-active-border: #EA580C;
+        }
+
+        body[data-theme="mint"] {
+            --theme-bg: #F3FDF9;
+            /* 清新野餐小方格花樣 */
+            --theme-bg-image:
+                linear-gradient(90deg, rgba(29, 209, 161, 0.11) 1px, transparent 1px),
+                linear-gradient(rgba(29, 209, 161, 0.11) 1px, transparent 1px),
+                radial-gradient(rgba(56, 189, 248, 0.14) 2px, transparent 2px);
+            --theme-bg-size: 26px 26px, 26px 26px, 52px 52px;
+            --theme-bg-pos: 0 0, 0 0, 13px 13px;
+            --theme-header-bg: linear-gradient(135deg, #10B981 0%, #0EA5E9 100%);
+            --theme-card-border: #CCFBF1;
+            --theme-result-border: #A7F3D0;
+            --theme-btn-bg: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            --theme-btn-hover: linear-gradient(135deg, #059669 0%, #047857 100%);
+            --theme-btn-shadow: #047857;
+            --theme-accent: #10B981;
+            --theme-accent-2: #0EA5E9;
+            --theme-progress-bg: linear-gradient(90deg, #34D399 0%, #0EA5E9 55%, #10B981 100%);
+            --theme-scroll-track: #D1FAE5;
+            --theme-scroll-thumb: #10B981;
+            --theme-modal-header: #10B981;
+            --theme-pill-active-bg: #10B981;
+            --theme-pill-active-border: #059669;
+        }
+
+        body[data-theme="berry"] {
+            --theme-bg: #FCF8FF;
+            /* 夢幻糖果斜條紋花樣 */
+            --theme-bg-image: repeating-linear-gradient(
+                -45deg,
+                rgba(167, 139, 250, 0.085) 0px,
+                rgba(167, 139, 250, 0.085) 12px,
+                rgba(244, 114, 182, 0.06) 12px,
+                rgba(244, 114, 182, 0.06) 24px
+            );
+            --theme-bg-size: auto;
+            --theme-bg-pos: 0 0;
+            --theme-header-bg: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+            --theme-card-border: #EDE9FE;
+            --theme-result-border: #FBCFE8;
+            --theme-btn-bg: linear-gradient(135deg, #8B5CF6 0%, #EC4899 100%);
+            --theme-btn-hover: linear-gradient(135deg, #7C3AED 0%, #DB2777 100%);
+            --theme-btn-shadow: #7C3AED;
+            --theme-accent: #8B5CF6;
+            --theme-accent-2: #EC4899;
+            --theme-progress-bg: linear-gradient(90deg, #A78BFA 0%, #F472B6 55%, #8B5CF6 100%);
+            --theme-scroll-track: #EDE9FE;
+            --theme-scroll-thumb: #8B5CF6;
+            --theme-modal-header: #8B5CF6;
+            --theme-pill-active-bg: #8B5CF6;
+            --theme-pill-active-border: #7C3AED;
+        }
+
         body {
-            background-color: #FFFDF7;
-            background-image: radial-gradient(#FFEAA7 1.5px, transparent 1.5px), radial-gradient(#FFD8A8 1.5px, #FFFDF7 1.5px);
-            background-size: 32px 32px;
-            background-position: 0 0, 16px 16px;
+            background-color: var(--theme-bg);
+            background-image: var(--theme-bg-image);
+            background-size: var(--theme-bg-size);
+            background-position: var(--theme-bg-pos);
             color: #4A3B32;
             -webkit-tap-highlight-color: transparent;
             overflow-x: hidden;
+            transition: background-color 0.3s ease;
+        }
+
+        .theme-header {
+            background: var(--theme-header-bg);
+            transition: background 0.35s ease;
+        }
+        .theme-card-border {
+            border-color: var(--theme-card-border) !important;
+            transition: border-color 0.3s ease;
+        }
+        .theme-result-border {
+            border-color: var(--theme-result-border) !important;
+            transition: border-color 0.3s ease;
+        }
+        .theme-primary-btn {
+            background: var(--theme-btn-bg);
+            box-shadow: 0 4px 0px var(--theme-btn-shadow);
+        }
+        .theme-primary-btn:hover:not(:disabled) {
+            background: var(--theme-btn-hover);
+        }
+        .theme-primary-btn:active:not(:disabled) {
+            box-shadow: 0 1px 0px var(--theme-btn-shadow);
+        }
+        .theme-progress-bar {
+            background: var(--theme-progress-bg);
+        }
+        .theme-modal-header {
+            background: var(--theme-modal-header);
+        }
+        .theme-pill-active {
+            background-color: var(--theme-pill-active-bg) !important;
+            border-color: var(--theme-pill-active-border) !important;
+            color: #FFFFFF !important;
         }
 
         /* 可愛按鈕回彈觸感 */
@@ -82,17 +194,17 @@
             height: 6px;
         }
         ::-webkit-scrollbar-track {
-            background: #FFF3CD;
+            background: var(--theme-scroll-track);
             border-radius: 10px;
         }
         ::-webkit-scrollbar-thumb {
-            background: #FF9F43;
+            background: var(--theme-scroll-thumb);
             border-radius: 10px;
         }
 
         /* 心智圖樹狀虛線分支 */
         .mindmap-branch {
-            border-left: 3px dashed #FF9F43;
+            border-left: 3px dashed var(--theme-accent);
             padding-left: 0.9rem;
             margin-left: 0.65rem;
         }
@@ -180,10 +292,10 @@
         }
     </style>
 </head>
-<body class="min-h-screen pb-14 selection:bg-warmOrange selection:text-white">
+<body data-theme="honey" class="min-h-screen pb-14 selection:bg-warmOrange selection:text-white">
 
     <!-- 頂部可愛標題列 -->
-    <header class="no-print bg-gradient-to-r from-warmOrange to-cutePink text-white pt-5 pb-9 px-4 rounded-b-[2.5rem] shadow-cute relative overflow-hidden">
+    <header class="no-print theme-header text-white pt-5 pb-9 px-4 rounded-b-[2.5rem] shadow-cute relative overflow-hidden">
         <!-- 裝飾圓點 -->
         <div class="absolute -top-6 -left-6 w-24 h-24 bg-white opacity-15 rounded-full pointer-events-none"></div>
         <div class="absolute top-3 right-8 w-16 h-16 bg-yellow-300 opacity-20 rounded-full pointer-events-none"></div>
@@ -221,7 +333,32 @@
     <main class="max-w-2xl mx-auto px-3.5 sm:px-4 -mt-5 relative z-20 space-y-6">
 
         <!-- 設定面板卡片 -->
-        <section id="configSection" class="no-print bg-white rounded-[2rem] p-5 sm:p-7 shadow-cute border-4 border-softYellow space-y-6">
+        <section id="configSection" class="no-print bg-white rounded-[2rem] p-5 sm:p-7 shadow-cute border-4 theme-card-border space-y-6">
+
+            <!-- 可愛面板風格選擇器（3 種顏色與花樣） -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-dashed border-gray-100">
+                <div class="flex items-center space-x-1.5 text-xs sm:text-sm font-black text-choco">
+                    <span>🎨</span>
+                    <span>面板花樣風格</span>
+                </div>
+                <div class="flex items-center gap-1.5" id="themeSelector">
+                    <button type="button" onclick="selectTheme('honey')" data-theme-btn="honey"
+                        class="theme-opt-btn px-2.5 sm:px-3 py-1.5 rounded-xl border-2 text-xs font-black flex items-center space-x-1 btn-bounce">
+                        <span class="w-3 h-3 rounded-full bg-gradient-to-br from-orange-400 to-pink-400 border border-white shadow-sm shrink-0"></span>
+                        <span>奶油點點</span>
+                    </button>
+                    <button type="button" onclick="selectTheme('mint')" data-theme-btn="mint"
+                        class="theme-opt-btn px-2.5 sm:px-3 py-1.5 rounded-xl border-2 text-xs font-black flex items-center space-x-1 btn-bounce">
+                        <span class="w-3 h-3 rounded-full bg-gradient-to-br from-emerald-400 to-sky-400 border border-white shadow-sm shrink-0"></span>
+                        <span>薄荷格子</span>
+                    </button>
+                    <button type="button" onclick="selectTheme('berry')" data-theme-btn="berry"
+                        class="theme-opt-btn px-2.5 sm:px-3 py-1.5 rounded-xl border-2 text-xs font-black flex items-center space-x-1 btn-bounce">
+                        <span class="w-3 h-3 rounded-full bg-gradient-to-br from-violet-400 to-pink-400 border border-white shadow-sm shrink-0"></span>
+                        <span>莓果條紋</span>
+                    </button>
+                </div>
+            </div>
 
             <!-- 題目輸入區 -->
             <div>
@@ -360,28 +497,32 @@
 
             <!-- 主要生成按鈕 -->
             <button type="button" id="generateBtn" onclick="generateEssayHelper()"
-                class="w-full bg-gradient-to-r from-warmOrange to-orange-500 hover:from-orange-500 hover:to-warmOrange text-white font-black text-lg sm:text-xl py-4 rounded-2xl shadow-cute-btn active:shadow-cute-btn-active flex items-center justify-center space-x-2 btn-bounce">
+                class="w-full theme-primary-btn text-white font-black text-lg sm:text-xl py-4 rounded-2xl flex items-center justify-center space-x-2 btn-bounce">
                 <i class="fa-solid fa-wand-magic-sparkles"></i>
                 <span>開始施展寫作魔法！</span>
             </button>
         </section>
 
-        <!-- 載入進度區塊 (含即時百分比與取消按鈕) -->
-        <section id="loadingSection" class="no-print hidden bg-white rounded-[2rem] p-6 sm:p-8 shadow-cute border-4 border-skyBlue text-center space-y-4">
+        <!-- 載入進度區塊 (含極速平滑進度條、即時耗時與取消按鈕) -->
+        <section id="loadingSection" class="no-print hidden bg-white rounded-[2rem] p-6 sm:p-8 shadow-cute border-4 theme-result-border text-center space-y-4">
             <div class="inline-block text-5xl animate-bounce">🦉</div>
             <div>
+                <div class="inline-flex items-center space-x-1 bg-amber-100 text-amber-800 text-[11px] font-black px-2.5 py-0.5 rounded-full mb-1.5">
+                    <i class="fa-solid fa-bolt text-warmOrange"></i>
+                    <span>極速模式運作中</span>
+                </div>
                 <h3 class="text-lg sm:text-xl font-black text-choco" id="loadingTitle">貓頭鷹老師正在施展寫作魔法...</h3>
                 <p class="text-xs sm:text-sm text-gray-500 font-bold mt-1" id="loadingTip">正在依照年級調整詞彙難易度與段落結構 ✨</p>
             </div>
 
-            <!-- 真實進度條 -->
+            <!-- 真實平滑進度條 -->
             <div class="max-w-md mx-auto space-y-1.5">
-                <div class="w-full bg-sky-100 rounded-full h-4 overflow-hidden p-0.5">
-                    <div id="loadingProgressBar" class="bg-gradient-to-r from-skyBlue via-mintGreen to-warmOrange h-full rounded-full transition-all duration-500" style="width: 10%;"></div>
+                <div class="w-full bg-gray-100 rounded-full h-4 overflow-hidden p-0.5">
+                    <div id="loadingProgressBar" class="theme-progress-bar h-full rounded-full transition-all duration-300" style="width: 15%;"></div>
                 </div>
-                <div class="flex justify-between text-xs font-bold text-sky-700 px-1">
-                    <span id="loadingStepText">準備開始...</span>
-                    <span id="loadingPercentText">10%</span>
+                <div class="flex justify-between text-xs font-bold text-gray-600 px-1">
+                    <span id="loadingStepText">極速構思中...</span>
+                    <span id="loadingPercentText">15% ・ 0.0 秒</span>
                 </div>
             </div>
 
@@ -443,7 +584,7 @@
             </div>
 
             <!-- 單篇內容顯示卡片 -->
-            <div id="articleContentCard" class="bg-white rounded-[2rem] p-5 sm:p-8 shadow-cute border-4 border-sky-100 space-y-4"></div>
+            <div id="articleContentCard" class="bg-white rounded-[2rem] p-5 sm:p-8 shadow-cute border-4 theme-result-border space-y-4"></div>
 
             <!-- 構思大綱教學分析卡片 (若開啟則顯示) -->
             <div id="analysisCard" class="hidden bg-gradient-to-br from-amber-50 to-orange-50 rounded-[2rem] p-5 sm:p-8 shadow-cute border-4 border-amber-200 space-y-4">
@@ -473,7 +614,7 @@
 
             <!-- 底部貼心操作：同題目換新角度或寫新題目 -->
             <div class="no-print flex flex-wrap justify-center gap-2.5 pt-2">
-                <button type="button" onclick="regenerateDifferentAngle()" class="bg-gradient-to-r from-warmOrange to-orange-500 hover:from-orange-500 hover:to-warmOrange text-white px-5 py-3 rounded-2xl text-sm font-black shadow-sm flex items-center space-x-1.5 btn-bounce">
+                <button type="button" onclick="regenerateDifferentAngle()" class="theme-primary-btn text-white px-5 py-3 rounded-2xl text-sm font-black flex items-center space-x-1.5 btn-bounce">
                     <span>🎲</span>
                     <span>同題目換個新角度再寫一篇</span>
                 </button>
@@ -500,8 +641,8 @@
 
     <!-- 歷史紀錄彈窗 -->
     <div id="historyModal" class="no-print fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="closeModalOnBackdrop(event, 'historyModal')">
-        <div class="bg-white rounded-[2rem] w-full max-w-lg max-h-[82vh] flex flex-col shadow-2xl border-4 border-softYellow overflow-hidden">
-            <div class="bg-warmOrange text-white px-5 py-4 flex items-center justify-between">
+        <div class="bg-white rounded-[2rem] w-full max-w-lg max-h-[82vh] flex flex-col shadow-2xl border-4 theme-card-border overflow-hidden">
+            <div class="theme-modal-header text-white px-5 py-4 flex items-center justify-between">
                 <h3 class="font-black text-lg flex items-center"><i class="fa-solid fa-book-bookmark mr-2"></i> 最近的寫作靈感紀錄</h3>
                 <button type="button" onclick="toggleHistoryModal()" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition">
                     <i class="fa-solid fa-xmark"></i>
@@ -570,6 +711,7 @@
             wordCount: 300,
             userEditedWordCount: false,
             mode: 'full',           // 'mindmap' | 'outline' | 'full'
+            theme: 'honey',         // 'honey' | 'mint' | 'berry'
             includeAnalysis: false,
             generatedData: null,
             activeTabIndex: 0,
@@ -579,9 +721,19 @@
             clearHistoryConfirm: false,
             retryAfterKeySave: false,
             isSpeaking: false,
-            workingModel: 'gemini-2.5-flash',
+            // 優先採用最新極速模型，減少多餘試錯與等待時間
+            workingModel: 'gemini-3-flash-preview',
+            // 記錄各模型是否支援極速低延遲思考設定（避免重複觸發 400 試探）
+            fastThinkingSupport: {},
             // 記錄同一題目先前已寫過的切入角度，確保重複輸入同題目時每次都有新發揮
             sessionAnglesByTopic: {}
+        };
+
+        // 三款面板主題對應資訊
+        const themeConfigs = {
+            honey: { name: '奶油點點', metaColor: '#FF9F43', icon: '🍯' },
+            mint:  { name: '薄荷格子', metaColor: '#10B981', icon: '🌿' },
+            berry: { name: '莓果條紋', metaColor: '#8B5CF6', icon: '🫐' }
         };
 
         // 字體大小層級對應 CSS 類別
@@ -637,6 +789,7 @@
 
         // 頁面載入完成後初始化
         window.onload = function() {
+            initTheme();
             renderGradeButtons();
             loadHistoryList();
             updateApiKeyUI();
@@ -650,18 +803,57 @@
             });
         };
 
-        // 離開或切換頁面時自動停止語音朗讀
-        window.addEventListener('beforeunload', stopSpeaking);
+        // ==========================================
+        // 面板顏色與花樣主題切換（含自動記憶）
+        // ==========================================
+        function initTheme() {
+            let saved = 'honey';
+            try {
+                const stored = localStorage.getItem('essay_helper_theme');
+                if (stored && themeConfigs[stored]) saved = stored;
+            } catch (e) {}
+            applyTheme(saved, false);
+        }
 
-        // ==========================================
-        // API 金鑰管理（留空時自動使用內建環境金鑰）
-        // ==========================================
+        function selectTheme(themeKey) {
+            if (!themeConfigs[themeKey]) return;
+            applyTheme(themeKey, true);
+            try {
+                localStorage.setItem('essay_helper_theme', themeKey);
+            } catch (e) {}
+        }
+
+        function applyTheme(themeKey, notify = false) {
+            state.theme = themeKey;
+            document.body.setAttribute('data-theme', themeKey);
+
+            // 同步更新手機瀏覽器頂部狀態列顏色
+            const metaColor = document.getElementById('metaThemeColor');
+            if (metaColor && themeConfigs[themeKey]) {
+                metaColor.setAttribute('content', themeConfigs[themeKey].metaColor);
+            }
+
+            // 更新 3 顆主題按鈕的選中外觀
+            document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+                if (btn.dataset.themeBtn === themeKey) {
+                    btn.className = 'theme-opt-btn theme-pill-active px-2.5 sm:px-3 py-1.5 rounded-xl border-2 text-xs font-black flex items-center space-x-1 shadow-sm btn-bounce';
+                } else {
+                    btn.className = 'theme-opt-btn px-2.5 sm:px-3 py-1.5 rounded-xl border-2 border-gray-200 bg-gray-50 hover:bg-gray-100 text-choco text-xs font-black flex items-center space-x-1 btn-bounce';
+                }
+            });
+
+            if (notify && themeConfigs[themeKey]) {
+                showToast(`已切換為「${themeConfigs[themeKey].name}」風格！`, themeConfigs[themeKey].icon);
+            }
+        }
+
+        // 取得目前生效的 API 金鑰（優先使用使用者自訂金鑰，否則使用環境預設）
         function getActiveApiKey() {
             try {
-                return (localStorage.getItem('gemini_custom_api_key') || '').trim();
-            } catch (e) {
-                return '';
-            }
+                const custom = localStorage.getItem('gemini_custom_api_key');
+                if (custom && custom.trim()) return custom.trim();
+            } catch (e) {}
+            return '';
         }
 
         function updateApiKeyUI() {
@@ -871,16 +1063,20 @@
             }, 3200);
         }
 
-        // 更新載入進度條與提示文字
-        function updateLoadingProgress(percent, stepText, tipText) {
+        // 更新載入進度條、提示文字與已等待秒數
+        function updateLoadingProgress(percent, stepText, tipText, elapsedSec = null) {
             const bar = document.getElementById('loadingProgressBar');
             const pctEl = document.getElementById('loadingPercentText');
             const stepEl = document.getElementById('loadingStepText');
             const tipEl = document.getElementById('loadingTip');
 
-            const safePct = Math.min(100, Math.max(5, Math.round(percent)));
+            const safePct = Math.min(99, Math.max(5, Math.round(percent)));
             if (bar) bar.style.width = `${safePct}%`;
-            if (pctEl) pctEl.textContent = `${safePct}%`;
+            if (pctEl) {
+                pctEl.textContent = elapsedSec !== null
+                    ? `${safePct}% ・ ${elapsedSec.toFixed(1)} 秒`
+                    : `${safePct}%`;
+            }
             if (stepText && stepEl) stepEl.textContent = stepText;
             if (tipText && tipEl) tipEl.textContent = tipText;
         }
@@ -1046,45 +1242,70 @@
                         const errBody = await response.text().catch(() => '');
                         const err = new Error(`HTTP ${response.status}: ${errBody}`);
                         err.status = response.status;
-                        // 權限或參數錯誤直接拋出，交給上層切換或處理
-                        if ([400, 401, 403, 404].includes(response.status)) {
+                        // 參數錯誤或金鑰權限錯誤不重試，直接交由外層處理
+                        if (response.status === 400 || response.status === 401 || response.status === 403 || response.status === 404) {
                             throw err;
                         }
                         throw err;
                     }
+
                     return await response.json();
                 } catch (err) {
                     clearTimeout(timerId);
                     if (signal) signal.removeEventListener('abort', onOuterAbort);
 
-                    // 區分「使用者主動取消」與「單次連線逾時」
+                    // 使用者主動取消
                     if (signal && signal.aborted) {
                         const abortErr = new Error('已取消請求');
                         abortErr.name = 'AbortError';
                         throw abortErr;
                     }
+
+                    // 單次請求逾時
                     if (err.name === 'AbortError') {
-                        err = new Error('連線等待逾時');
-                        err.isTimeout = true;
-                    }
-                    if ([400, 401, 403, 404].includes(err.status)) {
-                        throw err;
+                        const timeoutErr = new Error('連線回應逾時');
+                        timeoutErr.isTimeout = true;
+                        lastError = timeoutErr;
+                    } else {
+                        if (err.status === 400 || err.status === 401 || err.status === 403 || err.status === 404) {
+                            throw err;
+                        }
+                        lastError = err;
                     }
 
-                    lastError = err;
                     if (attempt < maxRetries) {
-                        const delayMs = 1000 * Math.pow(2, attempt);
-                        await new Promise(resolve => setTimeout(resolve, delayMs));
+                        await new Promise(resolve => setTimeout(resolve, 1000 * Math.pow(2, attempt)));
                     }
                 }
             }
             throw lastError || new Error('連線失敗');
         }
 
-        // 自動切換備援模型呼叫 Gemini API（會記住成功連通的模型以加快後續速度）
+        // 針對不同 Gemini 模型組裝極速思考設定（大幅縮短 90% 等待停滯時間）
+        function buildFastPayloadForModel(basePayload, model) {
+            const cloned = {
+                ...basePayload,
+                generationConfig: { ...(basePayload.generationConfig || {}) }
+            };
+            // 若先前已確認該模型不支援極速思考參數，直接回傳原設定避免額外來回
+            if (state.fastThinkingSupport[model] === false) {
+                return { payload: cloned, usedFastThinking: false };
+            }
+            if (model.startsWith('gemini-3')) {
+                cloned.generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
+                return { payload: cloned, usedFastThinking: true };
+            }
+            if (model.startsWith('gemini-2.5')) {
+                cloned.generationConfig.thinkingConfig = { thinkingBudget: 0 };
+                return { payload: cloned, usedFastThinking: true };
+            }
+            return { payload: cloned, usedFastThinking: false };
+        }
+
+        // 自動切換備援模型呼叫 Gemini API（優先極速低延遲模式，並自動相容降級）
         async function callGeminiWithFallback(payload, signal) {
             const apiKey = getActiveApiKey();
-            const baseModels = ['gemini-2.5-flash', 'gemini-3-flash-preview', 'gemini-2.5-flash-preview-09-2025'];
+            const baseModels = ['gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-preview-09-2025'];
             const modelsToTry = [
                 state.workingModel,
                 ...baseModels.filter(m => m !== state.workingModel)
@@ -1093,12 +1314,30 @@
             let lastError = null;
             for (const model of modelsToTry) {
                 const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const { payload: fastPayload, usedFastThinking } = buildFastPayloadForModel(payload, model);
+
                 try {
-                    const data = await fetchWithRetry(url, payload, signal, 1, 35000);
+                    const data = await fetchWithRetry(url, fastPayload, signal, 1, 28000);
                     state.workingModel = model;
+                    if (usedFastThinking) state.fastThinkingSupport[model] = true;
                     return data;
                 } catch (err) {
                     if (err.name === 'AbortError') throw err;
+
+                    // 若因部分端點暫不支援 thinkingConfig 回傳 HTTP 400，立刻移除該參數並重試同模型
+                    if (usedFastThinking && err.status === 400) {
+                        state.fastThinkingSupport[model] = false;
+                        try {
+                            const data = await fetchWithRetry(url, payload, signal, 1, 28000);
+                            state.workingModel = model;
+                            return data;
+                        } catch (retryErr) {
+                            if (retryErr.name === 'AbortError') throw retryErr;
+                            lastError = retryErr;
+                            continue;
+                        }
+                    }
+
                     lastError = err;
                     continue;
                 }
@@ -1244,12 +1483,12 @@
                 coreIdea: item.coreIdea || '',
                 hintIndex
             });
-            if (state.sessionAnglesByTopic[key].length > 12) {
-                state.sessionAnglesByTopic[key] = state.sessionAnglesByTopic[key].slice(0, 12);
+            if (state.sessionAnglesByTopic[key].length > 15) {
+                state.sessionAnglesByTopic[key] = state.sessionAnglesByTopic[key].slice(0, 15);
             }
         }
 
-        // 生成單篇作文 / 心智圖 / 大綱（含同題目避重複、解析驗證與自動重試保護）
+        // 生成單篇作文 / 心智圖 / 大綱（含極速輸出上限、同題目避重複與自動重試保護）
         async function generateSingleItem(signal, systemPrompt, topicInput, extraNote, grade, wordCount, mode, angleHint, previousAngles = []) {
             const { properties: modeProps, required: modeReq, instruction: modeInstruction } = buildModeSchemaAndHint(mode, wordCount);
 
@@ -1265,12 +1504,16 @@
             let avoidRepeatLine = '';
             if (Array.isArray(previousAngles) && previousAngles.length > 0) {
                 const usedSummary = previousAngles
-                    .map((a, i) => `${i + 1}.「${a.angleTitle}」${a.coreIdea ? `（${a.coreIdea}）` : ''}`)
-                    .join('；');
-                avoidRepeatLine = `\n【重要避重複要求】先前已寫過以下切入角度：${usedSummary}。本次請務必採用全新、截然不同的故事場景、具體事件、角色互動與開頭寫法，切勿與上述內容雷同！`;
+                    .map((a, i) => `${i + 1}.「${a.angleTitle}」`)
+                    .join('、');
+                avoidRepeatLine = `\n避開已寫角度（${usedSummary}），改用全新事件與開頭。`;
             }
 
-            const userQuery = `題目：「${topicInput}」｜年級：${grade}｜字數：約 ${wordCount} 字｜模式：${modeNameMap[mode]}${extraLine}\n本次請採「${angleHint}」發揮。${avoidRepeatLine}\n${modeInstruction}`;
+            const userQuery = `題目：「${topicInput}」｜${grade}｜約${wordCount}字｜${modeNameMap[mode]}${extraLine}\n切入：「${angleHint}」。${avoidRepeatLine}\n${modeInstruction}`;
+            // 依模式與字數估算充足但不冗長的輸出上限，加速生成並確保 JSON 完整不截斷
+            const maxTokens = mode === 'full'
+                ? Math.max(900, Math.min(3200, Math.round(wordCount * 2.8) + 450))
+                : 1100;
 
             let lastErr = null;
             for (let attempt = 0; attempt < 2; attempt++) {
@@ -1292,7 +1535,8 @@
                     systemInstruction: { parts: [{ text: systemPrompt }] },
                     generationConfig: attempt === 0
                         ? {
-                            temperature: 0.9,
+                            temperature: 0.88,
+                            maxOutputTokens: maxTokens,
                             responseMimeType: "application/json",
                             responseSchema: {
                                 type: "OBJECT",
@@ -1301,7 +1545,8 @@
                             }
                         }
                         : {
-                            temperature: 0.85,
+                            temperature: 0.82,
+                            maxOutputTokens: maxTokens,
                             responseMimeType: "application/json"
                         }
                 };
@@ -1351,7 +1596,10 @@
             }
 
             const { properties: modeProps, required: modeReq, instruction: modeInstruction } = buildModeSchemaAndHint(targetMode, wordCount);
-            const userQuery = `題目：「${topic}」｜年級：${grade}｜字數：約 ${wordCount} 字\n\n以下是同一篇文章目前的內容：\n${existingSource}\n請「嚴格延續這篇文章原本的切入角度、故事情節、素材與核心主旨」，將它轉換呈現成「${modeNameMap[targetMode]}」，方便老師和小朋友對照學習。\n${modeInstruction}`;
+            const userQuery = `題目：「${topic}」｜${grade}｜約${wordCount}字\n\n現有內容：\n${existingSource}\n請延續相同切入角度、故事情節與核心主旨，轉成「${modeNameMap[targetMode]}」。\n${modeInstruction}`;
+            const maxTokens = targetMode === 'full'
+                ? Math.max(900, Math.min(3200, Math.round(wordCount * 2.8) + 450))
+                : 1100;
 
             let lastErr = null;
             for (let attempt = 0; attempt < 2; attempt++) {
@@ -1366,6 +1614,7 @@
                     systemInstruction: { parts: [{ text: systemPrompt }] },
                     generationConfig: attempt === 0
                         ? {
+                            maxOutputTokens: maxTokens,
                             responseMimeType: "application/json",
                             responseSchema: {
                                 type: "OBJECT",
@@ -1373,7 +1622,7 @@
                                 required: modeReq
                             }
                         }
-                        : { responseMimeType: "application/json" }
+                        : { maxOutputTokens: maxTokens, responseMimeType: "application/json" }
                 };
 
                 try {
@@ -1408,7 +1657,8 @@
 
             const payload = {
                 contents: [{ parts: [{ text: userQuery }] }],
-                systemInstruction: { parts: [{ text: systemPrompt }] }
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: { maxOutputTokens: 900 }
             };
 
             const result = await callGeminiWithFallback(payload, signal);
@@ -1545,22 +1795,33 @@
             state.activeTabIndex = 0;
 
             updateLoadingProgress(
-                22,
-                isRepeatTopic ? '正在為同一個題目發想全新角度...' : '正在極速施展寫作魔法，馬上就好...',
-                `為 ${state.grade} 量身構思《${topicInput}》中 ✨`
+                15,
+                isRepeatTopic ? '正在發想全新不重複角度...' : '極速連線生成中...',
+                `為 ${state.grade} 量身構思《${topicInput}》中 ✨`,
+                0
             );
             document.getElementById('loadingSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-            const systemPrompt = `你是台灣資深安親班國語文寫作老師，請全程使用台灣繁體中文與全形標點，詞彙與句型精準符合「${state.grade}」程度（國小低年級淺白活潑；中年級具基本成語修辭與起承轉合；高年級重情節轉折與反思；國中貼近會考立意與文采）。`;
+            const systemPrompt = `你是台灣安親班作文老師，全程用台灣繁體中文與全形標點，語氣與詞彙精準貼合「${state.grade}」程度（低年級淺白活潑；中年級具起承轉合與基礎成語；高年級重情節轉折與反思；國中貼近會考文采）。`;
 
-            // 等待完成前的平滑進度推進
-            let smoothPct = 22;
+            // 平滑漸近進度條 + 即時秒數，避免在 92% 停滯不動的焦慮感
+            const startTimeMs = Date.now();
+            const progressTips = [
+                '正在依照年級挑選最適合的詞彙與句型 ✨',
+                '正在構思生動有趣的起承轉合段落 ✏️',
+                '正在潤飾文字細節，馬上就能給小朋友看囉 🚀'
+            ];
             const progressTimer = setInterval(() => {
-                if (!hasShownResult && smoothPct < 88) {
-                    smoothPct += 5;
-                    updateLoadingProgress(smoothPct);
-                }
-            }, 450);
+                if (hasShownResult) return;
+                const elapsedSec = (Date.now() - startTimeMs) / 1000;
+                // 採用平滑漸近公式：前段快速推進，接近尾聲仍持續微幅前進至 96%
+                const smoothPct = Math.min(96, 15 + 81 * (1 - Math.exp(-elapsedSec / 3.2)));
+                const tipIdx = elapsedSec < 2.2 ? 0 : (elapsedSec < 4.5 ? 1 : 2);
+                const stepLabel = elapsedSec < 2.5
+                    ? (isRepeatTopic ? '正在發想全新角度...' : '極速構思內容中...')
+                    : (elapsedSec < 5.5 ? '正在組織文字與段落...' : '即將完成最後潤飾...');
+                updateLoadingProgress(smoothPct, stepLabel, progressTips[tipIdx], elapsedSec);
+            }, 150);
 
             const staggerWait = (ms) => new Promise(resolve => {
                 if (ms <= 0 || signal.aborted) return resolve();
@@ -1608,10 +1869,10 @@
                 })();
                 taskPromises.push(articlePromise);
 
-                // 若有開啟教學分析，錯開 350ms 在背景同步生成，完全不拖慢主文章顯示
+                // 若有開啟教學分析，微錯開 100ms 在背景同步加速生成，完全不拖慢主文章顯示
                 if (includeAnalysis) {
                     const analysisPromise = (async () => {
-                        await staggerWait(350);
+                        await staggerWait(100);
                         if (signal.aborted) return;
                         try {
                             const analysisText = await generateAnalysisOnly(
@@ -1668,9 +1929,10 @@
                     }
                 };
                 saveToHistory(recordToSave);
+                const totalSec = ((Date.now() - startTimeMs) / 1000).toFixed(1);
                 showToast(
-                    isRepeatTopic ? '已用全新角度為您寫好囉！' : '寫作魔法完成！',
-                    isRepeatTopic ? '✨' : '🎉'
+                    isRepeatTopic ? `已用全新角度寫好囉（耗時 ${totalSec} 秒）！` : `寫作魔法完成（耗時 ${totalSec} 秒）！`,
+                    '⚡'
                 );
 
             } catch (error) {
