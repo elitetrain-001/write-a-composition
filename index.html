@@ -293,6 +293,8 @@
             #articleContentCard, #analysisCard {
                 box-shadow: none !important;
                 border: 1.5px solid #D1D5DB !important;
+            }
+            .print-keep-together {
                 break-inside: avoid;
                 page-break-inside: avoid;
             }
@@ -381,7 +383,7 @@
                     </button>
                 </div>
 
-                <input type="text" id="essayTopic" placeholder="例如：難忘的一次旅行、我的媽媽、下課十分鐘..."
+                <input type="text" id="essayTopic" maxlength="60" enterkeyhint="go" placeholder="例如：難忘的一次旅行、我的媽媽、下課十分鐘..."
                     class="w-full bg-cream border-2 border-orange-200 focus:border-warmOrange rounded-2xl px-4 py-3.5 text-base font-bold text-choco placeholder-gray-400 focus:outline-none transition">
 
                 <!-- 常見熱門題目快捷點選 -->
@@ -400,8 +402,8 @@
                         <span>補充小朋友的想法或素材（選填，例如：想寫去動物園看企鵝）</span>
                     </button>
                     <div id="extraNoteBox" class="hidden mt-2">
-                        <input type="text" id="extraNoteInput" placeholder="例如：想加入騎腳踏車跌倒後自己爬起來的經驗..."
-                            class="w-full bg-sky-50/50 border-2 border-sky-200 focus:border-skyBlue rounded-xl px-3.5 py-2.5 text-sm font-medium text-choco placeholder-gray-400 focus:outline-none transition">
+                        <input type="text" id="extraNoteInput" maxlength="120" placeholder="例如：想加入騎腳踏車跌倒後自己爬起來的經驗..."
+                            class="w-full bg-sky-50/50 border-2 border-sky-200 focus:border-skyBlue rounded-xl px-3.5 py-2.5 text-base sm:text-sm font-medium text-choco placeholder-gray-400 focus:outline-none transition">
                     </div>
                 </div>
             </div>
@@ -434,7 +436,7 @@
                 </label>
                 <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
                     <div class="relative flex-1">
-                        <input type="number" id="wordCount" value="300" min="50" max="2000" step="50" inputmode="numeric"
+                        <input type="number" id="wordCount" value="300" min="50" max="2000" step="10" inputmode="numeric"
                             oninput="state.userEditedWordCount = true"
                             class="w-full bg-cream border-2 border-emerald-200 focus:border-mintGreen rounded-2xl px-4 py-3 text-lg font-black text-choco focus:outline-none">
                         <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-500 pointer-events-none">字左右</span>
@@ -684,8 +686,8 @@
                 <div>
                     <label for="customApiKeyInput" class="block text-xs font-black text-choco mb-1.5">Google Gemini API Key：</label>
                     <div class="relative">
-                        <input type="password" id="customApiKeyInput" placeholder="請貼上 AIzaSy 開頭的金鑰..."
-                            class="w-full bg-cream border-2 border-sky-200 focus:border-skyBlue rounded-xl pl-3.5 pr-11 py-3 text-sm font-bold text-choco focus:outline-none">
+                        <input type="password" id="customApiKeyInput" autocomplete="off" spellcheck="false" placeholder="請貼上 AIzaSy 開頭的金鑰..."
+                            class="w-full bg-cream border-2 border-sky-200 focus:border-skyBlue rounded-xl pl-3.5 pr-11 py-3 text-base sm:text-sm font-bold text-choco focus:outline-none">
                         <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-skyBlue p-1.5">
                             <i id="apiKeyEyeIcon" class="fa-regular fa-eye"></i>
                         </button>
@@ -728,7 +730,9 @@
             clearHistoryConfirm: false,
             retryAfterKeySave: false,
             isSpeaking: false,
+            speechSessionId: 0,     // 控管分段語音朗讀佇列，避免長文被瀏覽器中斷
             showTeacherNotes: true, // 是否於完整範文顯示「段落架構標籤與老師紅筆眉批」
+            customApiKey: '',       // 記憶體備援保存自訂金鑰（避免無痕模式或受限框架無法讀取 localStorage）
             // 優先採用高品質主力模型
             workingModel: 'gemini-3-flash-preview',
             // 記錄各模型是否支援思考層級參數（避免重複觸發 400 試探）
@@ -798,9 +802,17 @@
         // 頁面載入完成後初始化
         window.onload = function() {
             initTheme();
+            initFontSize();
             renderGradeButtons();
             loadHistoryList();
-            updateApiKeyUI();
+            initApiKey();
+
+            // 預載語音清單，並確保關閉或切換頁面時立即停止朗讀
+            if ('speechSynthesis' in window) {
+                try { window.speechSynthesis.getVoices(); } catch (e) {}
+            }
+            window.addEventListener('beforeunload', stopSpeaking);
+            window.addEventListener('pagehide', stopSpeaking);
 
             // 支援在題目欄位按 Enter 直接觸發生成
             document.getElementById('essayTopic').addEventListener('keydown', function(e) {
@@ -809,6 +821,17 @@
                     generateEssayHelper();
                 }
             });
+
+            // 支援在金鑰輸入框按 Enter 直接儲存
+            const keyInput = document.getElementById('customApiKeyInput');
+            if (keyInput) {
+                keyInput.addEventListener('keydown', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        saveCustomApiKey();
+                    }
+                });
+            }
         };
 
         // ==========================================
@@ -841,25 +864,42 @@
                 metaColor.setAttribute('content', themeConfigs[themeKey].metaColor);
             }
 
-            // 更新 3 顆主題按鈕的選中外觀
+            // 更新三款面板主題按鈕的選取樣式
             document.querySelectorAll('.theme-opt-btn').forEach(btn => {
                 if (btn.dataset.themeBtn === themeKey) {
                     btn.className = 'theme-opt-btn theme-pill-active px-2.5 sm:px-3 py-1.5 rounded-xl border-2 text-xs font-black flex items-center space-x-1 shadow-sm btn-bounce';
                 } else {
-                    btn.className = 'theme-opt-btn px-2.5 sm:px-3 py-1.5 rounded-xl border-2 border-gray-200 bg-gray-50 hover:bg-gray-100 text-choco text-xs font-black flex items-center space-x-1 btn-bounce';
+                    btn.className = 'theme-opt-btn px-2.5 sm:px-3 py-1.5 rounded-xl border-2 border-gray-200 bg-white hover:bg-gray-50 text-choco text-xs font-black flex items-center space-x-1 btn-bounce';
                 }
             });
 
             if (notify && themeConfigs[themeKey]) {
-                showToast(`已切換為「${themeConfigs[themeKey].name}」風格！`, themeConfigs[themeKey].icon);
+                showToast(`已切換為「${themeConfigs[themeKey].name}」面板風格`, themeConfigs[themeKey].icon);
             }
+        }
+
+        // 初始化讀取已儲存的 API 金鑰
+        function initApiKey() {
+            try {
+                const stored = localStorage.getItem('gemini_custom_api_key');
+                if (stored && stored.trim()) {
+                    state.customApiKey = stored.trim();
+                }
+            } catch (e) {}
+            updateApiKeyUI();
         }
 
         // 取得目前生效的 API 金鑰（優先使用使用者自訂金鑰，否則使用環境預設）
         function getActiveApiKey() {
+            if (state.customApiKey && state.customApiKey.trim()) {
+                return state.customApiKey.trim();
+            }
             try {
                 const custom = localStorage.getItem('gemini_custom_api_key');
-                if (custom && custom.trim()) return custom.trim();
+                if (custom && custom.trim()) {
+                    state.customApiKey = custom.trim();
+                    return state.customApiKey;
+                }
             } catch (e) {}
             return '';
         }
@@ -884,6 +924,12 @@
         function toggleApiKeyModal(show403Hint = false) {
             const modal = document.getElementById('apiKeyModal');
             const banner = document.getElementById('apiKeyAlertBanner');
+            const input = document.getElementById('customApiKeyInput');
+            const eyeIcon = document.getElementById('apiKeyEyeIcon');
+
+            // 每次開啟或關閉時恢復密碼遮罩狀態，保護金鑰隱私
+            if (input) input.type = 'password';
+            if (eyeIcon) eyeIcon.className = 'fa-regular fa-eye';
 
             if (show403Hint) {
                 state.retryAfterKeySave = true;
@@ -910,7 +956,9 @@
         }
 
         function saveCustomApiKey() {
-            const val = document.getElementById('customApiKeyInput').value.trim();
+            // 自動移除手機貼上時可能誤夾帶的空白與換行字元
+            const val = document.getElementById('customApiKeyInput').value.replace(/\s+/g, '');
+            state.customApiKey = val;
             try {
                 if (val) {
                     localStorage.setItem('gemini_custom_api_key', val);
@@ -920,12 +968,12 @@
                     showToast('已切換回預設模式', '✨');
                 }
             } catch (e) {
-                showToast('瀏覽器無痕模式可能無法記住金鑰', '⚠️');
+                showToast(val ? '金鑰已於本次工作階段生效（無痕模式無法長期儲存）' : '已切換回預設模式', '🔑');
             }
             updateApiKeyUI();
             document.getElementById('apiKeyModal').classList.add('hidden');
 
-            // 若剛才是因 403 跳出視窗且使用者已填入新金鑰，自動幫他重新施展魔法
+            // 若剛才是因權限不足跳出視窗且使用者已填入新金鑰，自動幫他重新施展魔法
             if (state.retryAfterKeySave && val) {
                 state.retryAfterKeySave = false;
                 setTimeout(() => generateEssayHelper(), 250);
@@ -933,6 +981,7 @@
         }
 
         function clearCustomApiKey() {
+            state.customApiKey = '';
             try {
                 localStorage.removeItem('gemini_custom_api_key');
             } catch (e) {}
@@ -944,6 +993,9 @@
         function closeModalOnBackdrop(event, modalId) {
             if (event.target.id === modalId) {
                 document.getElementById(modalId).classList.add('hidden');
+                if (modalId === 'apiKeyModal') {
+                    state.retryAfterKeySave = false;
+                }
                 resetClearHistoryConfirm();
             }
         }
@@ -1023,6 +1075,15 @@
             });
         }
 
+        function initFontSize() {
+            try {
+                const saved = parseInt(localStorage.getItem('essay_helper_font_level'), 10);
+                if (!isNaN(saved) && saved >= 0 && saved < fontSizeClasses.length) {
+                    state.fontSizeLevel = saved;
+                }
+            } catch (e) {}
+        }
+
         function changeFontSize(delta) {
             const nextLevel = Math.min(fontSizeClasses.length - 1, Math.max(0, state.fontSizeLevel + delta));
             if (nextLevel === state.fontSizeLevel) {
@@ -1030,6 +1091,9 @@
                 return;
             }
             state.fontSizeLevel = nextLevel;
+            try {
+                localStorage.setItem('essay_helper_font_level', String(state.fontSizeLevel));
+            } catch (e) {}
             if (state.generatedData) {
                 renderActiveArticle();
                 updateAnalysisFontClass();
@@ -1078,6 +1142,28 @@
             const stepEl = document.getElementById('loadingStepText');
             const tipEl = document.getElementById('loadingTip');
 
+            const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+            if (bar) bar.style.width = `${clamped}%`;
+            if (stepEl && stepText) stepEl.textContent = stepText;
+            if (tipEl && tipText) tipEl.textContent = tipText;
+            if (pctEl) {
+                pctEl.textContent = elapsedSec !== null
+                    ? `${clamped}% ・ ${elapsedSec.toFixed(1)} 秒`
+                    : `${clamped}%`;
+            }
+        }
+
+        // 清理文字中誤出現的字面 \n、/n 或重複換行，統一轉為標準換行符號
+        function normalizeLineBreaks(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/\r\n/g, '\n')
+                .replace(/\r/g, '\n')
+                .replace(/\\+n/g, '\n')
+                .replace(/\/n(?=\s|$|[\u4e00-\u9fff])/g, '\n')
+                .replace(/\n{3,}/g, '\n\n');
+        }
+
         // 清理單篇回傳物件中的所有換行格式，並整合結構化段落陣列（確保 100% 正確分段）
         function normalizeParsedItem(item) {
             if (!item || typeof item !== 'object') return item;
@@ -1094,12 +1180,18 @@
             if (Array.isArray(item.essayParagraphs) && item.essayParagraphs.length > 0) {
                 item.essayParagraphs = item.essayParagraphs
                     .map((p, idx) => {
+                        const cleanBody = (raw) => normalizeLineBreaks(raw)
+                            .replace(/\n+/g, '')
+                            .replace(/^[\s\u3000]+|[\s\u3000]+$/g, '')
+                            .replace(/^第[一二三四五六七八九十\d]+段[（(][^）)]*[）)]?[：:\s]*/, '')
+                            .replace(/^第[一二三四五六七八九十\d]+段[：:\s]+/, '')
+                            .trim();
                         if (typeof p === 'string') {
-                            const txt = normalizeLineBreaks(p).replace(/\n+/g, '').trim();
+                            const txt = cleanBody(p);
                             return txt ? { stage: `第 ${idx + 1} 段`, content: txt, teacherNote: '' } : null;
                         }
                         if (p && typeof p === 'object') {
-                            const txt = normalizeLineBreaks(p.content || p.text || '').replace(/\n+/g, '').trim();
+                            const txt = cleanBody(p.content || p.text || '');
                             if (!txt) return null;
                             return {
                                 stage: normalizeLineBreaks(p.stage || `第 ${idx + 1} 段`).replace(/\n+/g, ' ').trim(),
@@ -1228,6 +1320,106 @@
                 if (signal && signal.aborted) {
                     const abortErr = new Error('已取消請求');
                     abortErr.name = 'AbortError';
+                    throw abortErr;
+                }
+
+                const timeoutController = new AbortController();
+                let timedOut = false;
+                const timeoutId = setTimeout(() => {
+                    timedOut = true;
+                    timeoutController.abort();
+                }, timeoutMs);
+
+                const onParentAbort = () => timeoutController.abort();
+                if (signal) {
+                    signal.addEventListener('abort', onParentAbort, { once: true });
+                }
+
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload),
+                        signal: timeoutController.signal
+                    });
+
+                    if (!response.ok) {
+                        const errText = await response.text().catch(() => '');
+                        const err = new Error(`HTTP ${response.status}: ${errText.slice(0, 200)}`);
+                        err.status = response.status;
+                        // 偵測使用者填寫了無效或格式錯誤的 API 金鑰
+                        if (response.status === 401 || response.status === 403 ||
+                            (response.status === 400 && /API[_\s-]*KEY|invalid.*key/i.test(errText))) {
+                            err.isAuthError = true;
+                        }
+                        // 權限錯誤或參數錯誤不重試，交由外層切換模型或提示金鑰
+                        if (err.isAuthError || response.status === 400) {
+                            throw err;
+                        }
+                        throw err;
+                    }
+
+                    return await response.json();
+                } catch (err) {
+                    if (signal && signal.aborted) {
+                        const abortErr = new Error('已取消請求');
+                        abortErr.name = 'AbortError';
+                        throw abortErr;
+                    }
+                    if (timedOut) {
+                        err = new Error('連線回應逾時');
+                        err.isTimeout = true;
+                    }
+                    if (err.isAuthError || err.status === 400) {
+                        throw err;
+                    }
+                    lastError = err;
+                    if (attempt < maxRetries) {
+                        const delayMs = 1000 * Math.pow(2, attempt);
+                        await new Promise(resolve => {
+                            const t = setTimeout(resolve, delayMs);
+                            if (signal) {
+                                signal.addEventListener('abort', () => {
+                                    clearTimeout(t);
+                                    resolve();
+                                }, { once: true });
+                            }
+                        });
+                    }
+                } finally {
+                    clearTimeout(timeoutId);
+                    if (signal) {
+                        signal.removeEventListener('abort', onParentAbort);
+                    }
+                }
+            }
+            throw lastError || new Error('API 連線失敗');
+        }
+
+        // 從 Gemini 回應結構中安全取出回答文字（自動濾除內部思考段落）
+        function extractGeminiText(result) {
+            const parts = result?.candidates?.[0]?.content?.parts;
+            if (!Array.isArray(parts) || parts.length === 0) {
+                throw new Error('AI 未回傳有效內容');
+            }
+            const answerText = parts
+                .filter(p => typeof p?.text === 'string' && !p.thought)
+                .map(p => p.text)
+                .join('')
+                .trim();
+            if (answerText) return answerText;
+
+            const fallbackText = parts
+                .filter(p => typeof p?.text === 'string')
+                .map(p => p.text)
+                .join('')
+                .trim();
+            if (!fallbackText) {
+                throw new Error('AI 回傳文字為空');
+            }
+            return fallbackText;
+        }
+
         // 為不同模型組裝「品質優先、兼顧效率」的平衡思考設定（不再關閉思考導致文筆生硬）
         function buildBalancedPayloadForModel(basePayload, model) {
             const cloned = {
@@ -1269,7 +1461,7 @@
                     if (err.name === 'AbortError') throw err;
 
                     // 若部分端點暫不支援 thinkingConfig 回傳 HTTP 400，立刻退回原設定重試同模型
-                    if (usedThinkingCfg && err.status === 400) {
+                    if (usedThinkingCfg && err.status === 400 && !err.isAuthError) {
                         state.thinkingSupport[model] = false;
                         try {
                             const data = await fetchWithRetry(url, payload, signal, 1, 42000);
@@ -1283,6 +1475,10 @@
                     }
 
                     lastError = err;
+                    // 若使用者已自行填入無效金鑰，不浪費時間嘗試其他模型，直接回報引導修正
+                    if (err.isAuthError && apiKey) {
+                        throw err;
+                    }
                     continue;
                 }
             }
@@ -1480,6 +1676,24 @@ ${levelRubric}
                 recentAngles: previousList.slice(0, 6)
             };
         }
+
+        // 記錄同一題目剛寫過的角度，確保重複輸入同題目時每次皆有不同發揮
+        function rememberAngleForTopic(topic, item, hintIndex) {
+            const key = normalizeTopicKey(topic);
+            if (!key || !item) return;
+            if (!Array.isArray(state.sessionAnglesByTopic[key])) {
+                state.sessionAnglesByTopic[key] = [];
+            }
+            state.sessionAnglesByTopic[key].unshift({
+                angleTitle: (item.angleTitle || '').trim(),
+                coreIdea: (item.coreIdea || '').trim(),
+                hintIndex: typeof hintIndex === 'number' ? hintIndex : -1
+            });
+            if (state.sessionAnglesByTopic[key].length > 12) {
+                state.sessionAnglesByTopic[key] = state.sessionAnglesByTopic[key].slice(0, 12);
+            }
+        }
+
         // 生成單篇作文 / 心智圖 / 大綱（專業師資品質優先，含結構化強制分段與同題目避重複）
         async function generateSingleItem(signal, systemPrompt, topicInput, extraNote, grade, wordCount, mode, angleHint, previousAngles = []) {
             const { properties: modeProps, required: modeReq, instruction: modeInstruction } = buildModeSchemaAndHint(mode, wordCount, grade);
@@ -1563,7 +1777,7 @@ ${levelRubric}
                     parsed.convertingMode = null;
                     return parsed;
                 } catch (err) {
-                    if (err.name === 'AbortError' || err.status === 401 || err.status === 403) {
+                    if (err.name === 'AbortError' || err.isAuthError || err.status === 401 || err.status === 403) {
                         throw err;
                     }
                     lastErr = err;
@@ -1642,7 +1856,7 @@ ${levelRubric}
                     }
                     return parsed;
                 } catch (err) {
-                    if (err.status === 401 || err.status === 403) throw err;
+                    if (err.isAuthError || err.status === 401 || err.status === 403) throw err;
                     lastErr = err;
                     if (attempt === 0) {
                         await new Promise(resolve => setTimeout(resolve, 1000));
@@ -1687,11 +1901,17 @@ ${levelRubric}
             btn.disabled = false;
             btn.classList.remove('opacity-60', 'cursor-not-allowed');
             if (state.generatedData) {
-                state.generatedData.analysisLoading = false;
-                updateBgProgressBanner();
-                renderTabsOnly();
-                renderActiveArticle();
-                renderAnalysisSection();
+                const hasAnyReady = Array.isArray(state.generatedData.items) && state.generatedData.items.some(it => it !== null);
+                if (!hasAnyReady) {
+                    state.generatedData = null;
+                    document.getElementById('resultSection').classList.add('hidden');
+                } else {
+                    state.generatedData.analysisLoading = false;
+                    updateBgProgressBanner();
+                    renderTabsOnly();
+                    renderActiveArticle();
+                    renderAnalysisSection();
+                }
             }
             showToast('已停止背景生成', '🛑');
         }
@@ -1710,18 +1930,18 @@ ${levelRubric}
 
             if (analysisPending) {
                 banner.classList.remove('hidden');
-                textEl.textContent = '內容已完成！老師正在背景整理「構思大綱小教室」...';
+                textEl.textContent = '老師正在背景整理「構思大綱小教室」，稍後自動呈現...';
             } else {
                 banner.classList.add('hidden');
             }
         }
 
-        // 同題目一鍵換新角度再寫一篇
+        // 同題目一鍵換新角度再寫一篇（強制鎖定目前畫面上的題目，避免讀歷史紀錄後誤用舊輸入框題目）
         function regenerateDifferentAngle() {
             if (state.isGenerating) return;
             if (state.generatedData && state.generatedData.topic) {
                 const topicEl = document.getElementById('essayTopic');
-                if (topicEl && !topicEl.value.trim()) {
+                if (topicEl) {
                     topicEl.value = state.generatedData.topic;
                 }
             }
@@ -1731,6 +1951,12 @@ ${levelRubric}
         // 主流程：固定極速生成 1 篇；同題目每次自動避開先前角度發揮全新內容
         async function generateEssayHelper() {
             if (state.isGenerating) return;
+
+            // 先偵測是否離線，避免使用者白等逾時
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                showToast('目前手機或電腦沒有網路連線，請連上網路後再試喔！', '📡');
+                return;
+            }
 
             const topicEl = document.getElementById('essayTopic');
             const topicInput = topicEl.value.trim();
@@ -1778,9 +2004,9 @@ ${levelRubric}
             let hasShownResult = false;
             let fatalAuthError = null;
             let mainArticleError = null;
-
-            // 建立單篇資料結構
+            // 建立單篇資料結構（加上唯一識別碼，避免同一分鐘連寫兩篇時歷史紀錄誤蓋）
             state.generatedData = {
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
                 topic: topicInput,
                 extraNote: extraNote,
                 items: [null],
@@ -1869,7 +2095,7 @@ ${levelRubric}
                         updateBgProgressBanner();
                     } catch (err) {
                         if (err.name === 'AbortError') return;
-                        if (err.status === 401 || err.status === 403) {
+                        if (err.isAuthError || err.status === 401 || err.status === 403) {
                             fatalAuthError = err;
                             state.abortController?.abort();
                             return;
@@ -1903,7 +2129,7 @@ ${levelRubric}
                             }
                         } catch (err) {
                             if (err.name === 'AbortError') return;
-                            if (err.status === 401 || err.status === 403) {
+                            if (err.isAuthError || err.status === 401 || err.status === 403) {
                                 fatalAuthError = err;
                                 state.abortController?.abort();
                                 return;
@@ -1952,8 +2178,14 @@ ${levelRubric}
                 }
 
                 // 依錯誤類型給予老師與家長最清楚親切的引導
-                if (error.status === 401 || error.status === 403) {
-                    showToast('目前環境需要設定免費的 Gemini API 金鑰才能啟動喔！', '🔑');
+                if (error.isAuthError || error.status === 401 || error.status === 403) {
+                    const hasCustomKey = Boolean(getActiveApiKey());
+                    showToast(
+                        hasCustomKey
+                            ? '填入的 Gemini API 金鑰無效或權限不足，請檢查並重新輸入喔！'
+                            : '目前環境需要設定免費的 Gemini API 金鑰才能啟動喔！',
+                        '🔑'
+                    );
                     toggleApiKeyModal(true);
                 } else if (error.status === 429) {
                     showToast('目前使用人數較多或請求太頻繁，請稍等 10 秒再試一次喔！', '⏳');
@@ -1974,8 +2206,10 @@ ${levelRubric}
 
         // 偶發失誤時單鍵重新生成
         async function retrySingleArticle(idx) {
+            if (state.isGenerating) return;
             const data = state.generatedData;
             if (!data || !data.items[idx]) return;
+            const dataRef = data;
 
             const { pickedHintIndex, angleHint, recentAngles } = getPreviousAnglesForTopic(data.topic);
             data.items[idx] = null;
@@ -2000,6 +2234,7 @@ ${levelRubric}
                 data.items[idx] = resultItem;
                 rememberAngleForTopic(data.topic, resultItem, pickedHintIndex);
 
+                if (state.generatedData !== dataRef) return;
                 renderTabsOnly();
                 if (state.activeTabIndex === idx) {
                     renderActiveArticle();
@@ -2007,15 +2242,17 @@ ${levelRubric}
                 updateLatestHistoryRecord();
                 showToast('重新生成成功！', '🎉');
             } catch (err) {
-                if (err.status === 401 || err.status === 403) {
+                if (err.isAuthError || err.status === 401 || err.status === 403) {
                     data.items[idx] = { _error: true, _errorMsg: '金鑰權限需設定' };
-                    toggleApiKeyModal(true);
+                    if (state.generatedData === dataRef) toggleApiKeyModal(true);
                 } else {
                     data.items[idx] = { _error: true, _errorMsg: err.isTimeout ? '回應逾時' : '網路波動' };
-                    showToast('重新生成時連線稍微波動，可以稍後再試一次喔！', '💦');
+                    if (state.generatedData === dataRef) showToast('重新生成時連線稍微波動，可以稍後再試一次喔！', '💦');
                 }
-                renderTabsOnly();
-                if (state.activeTabIndex === idx) renderActiveArticle();
+                if (state.generatedData === dataRef) {
+                    renderTabsOnly();
+                    if (state.activeTabIndex === idx) renderActiveArticle();
+                }
             }
         }
 
@@ -2023,6 +2260,7 @@ ${levelRubric}
         async function switchArticleMode(targetMode) {
             const data = state.generatedData;
             if (!data) return;
+            const dataRef = data;
             const idx = state.activeTabIndex;
             const item = data.items[idx];
             if (!item || item._error) return;
@@ -2031,17 +2269,29 @@ ${levelRubric}
             if (hasModeData(item, targetMode)) {
                 stopSpeaking();
                 item.activeMode = targetMode;
+                updateResultHeaderMeta();
                 renderActiveArticle();
                 return;
             }
 
-            // 防止同一篇重複點擊正在轉換中的模式
-            if (item.convertingMode === targetMode) return;
+            // 防止同時連點兩種尚未轉換的模式造成狀態錯亂
+            if (item.convertingMode) {
+                if (item.convertingMode !== targetMode) {
+                    showToast(`正在轉換「${modeNameMap[item.convertingMode]}」，請稍等幾秒再切換喔！`, '⏳');
+                }
+                return;
+            }
+
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                showToast('目前沒有網路連線，無法轉換其他呈現模式喔！', '📡');
+                return;
+            }
 
             const previousMode = getItemDisplayMode(item, data.meta.mode);
             stopSpeaking();
             item.activeMode = targetMode;
             item.convertingMode = targetMode;
+            updateResultHeaderMeta();
             renderActiveArticle();
 
             try {
@@ -2051,19 +2301,23 @@ ${levelRubric}
                 item.convertingMode = null;
                 item.activeMode = targetMode;
 
+                if (state.generatedData !== dataRef) return;
                 updateLatestHistoryRecord();
                 if (state.activeTabIndex === idx) {
+                    updateResultHeaderMeta();
                     renderActiveArticle();
                 }
                 showToast(`已將這篇文章轉換成「${modeNameMap[targetMode]}」囉！`, '✨');
             } catch (err) {
                 item.convertingMode = null;
                 item.activeMode = previousMode;
+                if (state.generatedData !== dataRef) return;
                 if (state.activeTabIndex === idx) {
+                    updateResultHeaderMeta();
                     renderActiveArticle();
                 }
-                if (err.status === 401 || err.status === 403) {
-                    showToast('目前環境需要設定免費的 Gemini API 金鑰才能轉換喔！', '🔑');
+                if (err.isAuthError || err.status === 401 || err.status === 403) {
+                    showToast('請檢查或設定有效的 Gemini API 金鑰才能轉換喔！', '🔑');
                     toggleApiKeyModal(true);
                 } else {
                     showToast(`轉換「${modeNameMap[targetMode]}」時網路稍微打結，請再點一次試試看！`, '💦');
@@ -2075,6 +2329,11 @@ ${levelRubric}
         async function generateAnalysisOnDemand() {
             const data = state.generatedData;
             if (!data || data.analysisLoading) return;
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                showToast('目前沒有網路連線，無法補充教學分析喔！', '📡');
+                return;
+            }
+            const dataRef = data;
 
             data.meta.includeAnalysis = true;
             data.analysisLoading = true;
@@ -2097,14 +2356,16 @@ ${levelRubric}
                 );
                 data.analysis = analysisText;
                 data.analysisLoading = false;
+                if (state.generatedData !== dataRef) return;
                 renderAnalysisSection();
                 updateLatestHistoryRecord();
                 showToast('老師的構思大綱小教室已補充完成！', '🧑‍🏫');
             } catch (err) {
                 data.analysisLoading = false;
                 data.meta.includeAnalysis = false;
+                if (state.generatedData !== dataRef) return;
                 renderAnalysisSection();
-                if (err.status === 401 || err.status === 403) {
+                if (err.isAuthError || err.status === 401 || err.status === 403) {
                     toggleApiKeyModal(true);
                 } else {
                     showToast('補充教學分析時網路稍微打結，請再點一次試試看！', '💦');
@@ -2115,6 +2376,18 @@ ${levelRubric}
         // ==========================================
         // 渲染結果畫面與朗讀功能
         // ==========================================
+        function updateResultHeaderMeta() {
+            const data = state.generatedData;
+            const metaEl = document.getElementById('resultHeaderMeta');
+            if (!data || !metaEl) return;
+            const activeItem = data.items?.[state.activeTabIndex];
+            const activeMode = activeItem && !activeItem._error
+                ? getItemDisplayMode(activeItem, data.meta.mode)
+                : data.meta.mode;
+            const countSuffix = data.items.length > 1 ? ` ・ 共 ${data.items.length} 篇` : '';
+            metaEl.textContent = `${data.meta.grade} ・ 約 ${data.meta.wordCount} 字 ・ ${modeNameMap[activeMode] || data.meta.modeName}${countSuffix}`;
+        }
+
         function renderResults(shouldScroll = true) {
             const data = state.generatedData;
             if (!data || !Array.isArray(data.items) || data.items.length === 0) return;
@@ -2125,9 +2398,7 @@ ${levelRubric}
             resultSec.classList.remove('hidden');
 
             document.getElementById('resultHeaderTitle').textContent = `題目：《${data.topic}》`;
-            const countSuffix = data.items.length > 1 ? ` ・ 共 ${data.items.length} 篇` : '';
-            document.getElementById('resultHeaderMeta').textContent =
-                `${data.meta.grade} ・ 約 ${data.meta.wordCount} 字 ・ ${data.meta.modeName}${countSuffix}`;
+            updateResultHeaderMeta();
 
             updateBgProgressBanner();
             renderTabsOnly();
@@ -2202,6 +2473,7 @@ ${levelRubric}
         function switchTab(index) {
             stopSpeaking();
             state.activeTabIndex = index;
+            updateResultHeaderMeta();
             renderTabsOnly();
             renderActiveArticle();
         }
@@ -2324,6 +2596,71 @@ ${levelRubric}
                                     'border-skyBlue bg-sky-50/70',
                                     'border-mintGreen bg-emerald-50/70',
                                     'border-softPurple bg-purple-50/70',
+                                    'border-warmOrange bg-orange-50/70'
+                                ];
+                                const badgeColors = [
+                                    'bg-skyBlue',
+                                    'bg-mintGreen',
+                                    'bg-softPurple',
+                                    'bg-warmOrange'
+                                ];
+                                const cardColor = colors[bIdx % colors.length];
+                                const badgeColor = badgeColors[bIdx % badgeColors.length];
+                                const keywords = Array.isArray(branch.keywords) ? branch.keywords : [];
+                                return `
+                                    <div class="print-keep-together rounded-2xl border-2 ${cardColor} p-4 space-y-2.5 shadow-sm">
+                                        <div class="flex items-center space-x-2">
+                                            <span class="${badgeColor} text-white w-6 h-6 rounded-full inline-flex items-center justify-center text-xs font-black shrink-0">${bIdx + 1}</span>
+                                            <h4 class="font-black text-choco text-sm sm:text-base leading-snug">${escapeHtml(branch.branchName)}</h4>
+                                        </div>
+                                        <div class="mindmap-branch space-y-1.5">
+                                            ${keywords.map(kw => `
+                                                <div class="bg-white/90 border border-white rounded-xl px-3 py-2 text-choco ${readerClass} font-medium shadow-sm">
+                                                    🌱 ${escapeHtml(kw)}
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+            // 模式 2：段落大綱
+            else if (mode === 'outline' && Array.isArray(item.outlineSections)) {
+                html += `
+                    <div class="py-2 space-y-3.5">
+                        ${item.outlineSections.map((sec, sIdx) => {
+                            const phrases = Array.isArray(sec.goodPhrases) ? sec.goodPhrases : [];
+                            return `
+                                <div class="print-keep-together bg-cream/90 rounded-2xl border-2 border-orange-100 p-4 sm:p-5 space-y-3 shadow-sm">
+                                    <div class="flex items-center space-x-2.5">
+                                        <span class="bg-warmOrange text-white w-7 h-7 rounded-xl inline-flex items-center justify-center text-xs font-black shrink-0 shadow-sm">${sIdx + 1}</span>
+                                        <h4 class="font-black text-choco text-base sm:text-lg leading-snug">${escapeHtml(sec.paragraphTitle)}</h4>
+                                    </div>
+                                    <p class="text-choco ${readerClass} font-medium text-justify pl-1">
+                                        ${escapeHtml(sec.guidePoints)}
+                                    </p>
+                                    ${phrases.length > 0 ? `
+                                        <div class="bg-white rounded-xl p-3 border border-amber-100 space-y-1.5">
+                                            <div class="text-xs font-black text-amber-800 flex items-center space-x-1">
+                                                <span>✨</span>
+                                                <span>本段推薦好詞佳句：</span>
+                                            </div>
+                                            <div class="flex flex-wrap gap-1.5">
+                                                ${phrases.map(ph => `
+                                                    <span class="bg-softYellow/80 text-amber-900 border border-amber-200 px-2.5 py-1 rounded-xl text-xs sm:text-sm font-bold">${escapeHtml(ph)}</span>
+                                                `).join('')}
+                                            </div>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            }
             // 模式 3：完整範文（支援結構化強制分段與專業老師紅筆眉批切換）
             else if (mode === 'full' && hasModeData(item, 'full')) {
                 const hasStructuredParas = Array.isArray(item.essayParagraphs) && item.essayParagraphs.length > 0;
@@ -2366,7 +2703,7 @@ ${levelRubric}
                         <!-- 稿紙風格分段範文區 -->
                         <div class="bg-cream/90 rounded-2xl p-5 sm:p-7 border-2 border-orange-100 space-y-5 text-choco ${readerClass} font-medium">
                             ${paraList.map((para, pIdx) => `
-                                <div class="space-y-2 ${pIdx > 0 && state.showTeacherNotes && hasAnyNote ? 'pt-3 border-t border-dashed border-orange-200/70' : ''}">
+                                <div class="print-keep-together space-y-2 ${pIdx > 0 && state.showTeacherNotes && hasAnyNote ? 'pt-3 border-t border-dashed border-orange-200/70' : ''}">
                                     ${state.showTeacherNotes && hasAnyNote && para.stage ? `
                                         <div class="flex items-center">
                                             <span class="inline-flex items-center bg-amber-100/90 text-amber-900 text-[11px] sm:text-xs font-black px-2.5 py-0.5 rounded-lg border border-amber-200">
@@ -2391,7 +2728,7 @@ ${levelRubric}
             // 專業老師整體總評與伴讀引導建議
             if (!isConverting && item.teacherComment && item.teacherComment.trim()) {
                 html += `
-                    <div class="bg-gradient-to-r from-rose-50/90 to-amber-50/90 rounded-2xl p-4 sm:p-5 border-2 border-rose-200/80 mt-4 space-y-1.5">
+                    <div class="print-keep-together bg-gradient-to-r from-rose-50/90 to-amber-50/90 rounded-2xl p-4 sm:p-5 border-2 border-rose-200/80 mt-4 space-y-1.5">
                         <div class="font-black text-rose-900 text-sm sm:text-base flex items-center">
                             <span class="mr-1.5 text-lg">🧑‍🏫</span> 專業老師總評與伴讀引導
                         </div>
@@ -2405,7 +2742,7 @@ ${levelRubric}
             // 老師劃重點（寫作技法與修辭解析）
             if (!isConverting && Array.isArray(item.highlightTips) && item.highlightTips.length > 0) {
                 html += `
-                    <div class="bg-sky-50/80 rounded-2xl p-4 border border-sky-200 mt-3">
+                    <div class="print-keep-together bg-sky-50/80 rounded-2xl p-4 border border-sky-200 mt-3">
                         <div class="font-black text-sky-900 text-sm mb-2 flex items-center">
                             <i class="fa-solid fa-star text-yellow-400 mr-1.5"></i> 老師劃重點（寫作技法與修辭解析）
                         </div>
@@ -2435,16 +2772,34 @@ ${levelRubric}
             `;
 
             container.innerHTML = html;
+            // 若目前正在朗讀，切換字體或隱藏眉批重繪畫面後仍須維持「停止朗讀」按鈕狀態
+            if (state.isSpeaking) {
+                updateSpeakButtonUI(true);
+            }
         }
 
         // 切換完整範文中「段落架構標籤與老師紅筆眉批」的顯示狀態
         function toggleTeacherNotes() {
             state.showTeacherNotes = !state.showTeacherNotes;
-            renderActiveArticle();
-            showToast(state.showTeacherNotes ? '已開啟段落架構與老師眉批 🖍️' : '已切換為純淨作文閱讀模式 📖', '✨');
+            if (state.generatedData) {
+                renderActiveArticle();
+            }
+            showToast(state.showTeacherNotes ? '已顯示段落架構與老師紅筆眉批' : '已切換為純淨範文閱讀模式', '🖍️');
         }
 
-        // 瀏覽器內建中文語音朗讀（僅朗讀純淨作文正文，對國小低年級小朋友特別有幫助）
+        // 瀏覽器內建中文語音朗讀（採分段佇列朗讀，解決長篇範文在 Chrome 15 秒中斷問題，並優先選用台灣中文語音）
+        function pickTraditionalChineseVoice() {
+            try {
+                const voices = window.speechSynthesis.getVoices() || [];
+                return voices.find(v => /^zh[-_]TW$/i.test(v.lang))
+                    || voices.find(v => /^zh[-_]HK$/i.test(v.lang))
+                    || voices.find(v => /^zh/i.test(v.lang))
+                    || null;
+            } catch (e) {
+                return null;
+            }
+        }
+
         function toggleSpeakEssay() {
             if (!('speechSynthesis' in window)) {
                 showToast('目前的瀏覽器不支援語音朗讀功能', '🔇');
@@ -2460,33 +2815,58 @@ ${levelRubric}
 
             try {
                 window.speechSynthesis.cancel();
-                const cleanEssay = (Array.isArray(item.essayParagraphs) && item.essayParagraphs.length > 0)
-                    ? item.essayParagraphs.map(p => p.content).join('。')
-                    : normalizeLineBreaks(item.fullEssay || '').replace(/\n+/g, '。');
-                const utterance = new SpeechSynthesisUtterance(`${state.generatedData.topic}。${cleanEssay}`);
-                utterance.lang = 'zh-TW';
-                utterance.rate = 0.92; // 稍微放慢語速，讓小朋友聽得更清楚
+                const rawParagraphs = (Array.isArray(item.essayParagraphs) && item.essayParagraphs.length > 0)
+                    ? item.essayParagraphs.map(p => p.content)
+                    : normalizeLineBreaks(item.fullEssay || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
 
-                utterance.onstart = () => {
-                    state.isSpeaking = true;
-                    updateSpeakButtonUI(true);
-                };
-                utterance.onend = () => {
-                    state.isSpeaking = false;
-                    updateSpeakButtonUI(false);
-                };
-                utterance.onerror = () => {
-                    state.isSpeaking = false;
-                    updateSpeakButtonUI(false);
+                // 將每段再按句號/驚嘆號/問號切分，確保每小段皆能穩定朗讀不斷音
+                const chunks = [`題目：${state.generatedData.topic}。`];
+                rawParagraphs.forEach(para => {
+                    const sentences = para.match(/[^。！？!?]+[。！？!?]?/g) || [para];
+                    sentences.forEach(s => {
+                        const clean = s.trim();
+                        if (clean) chunks.push(clean);
+                    });
+                });
+
+                const currentSession = ++state.speechSessionId;
+                const preferredVoice = pickTraditionalChineseVoice();
+                state.isSpeaking = true;
+                updateSpeakButtonUI(true);
+
+                const speakNext = (index) => {
+                    if (currentSession !== state.speechSessionId || !state.isSpeaking) return;
+                    if (index >= chunks.length) {
+                        state.isSpeaking = false;
+                        updateSpeakButtonUI(false);
+                        return;
+                    }
+                    const utterance = new SpeechSynthesisUtterance(chunks[index]);
+                    utterance.lang = 'zh-TW';
+                    utterance.rate = 0.92; // 稍微放慢語速，讓小朋友聽得更清楚
+                    if (preferredVoice) utterance.voice = preferredVoice;
+
+                    utterance.onend = () => speakNext(index + 1);
+                    utterance.onerror = (e) => {
+                        if (currentSession !== state.speechSessionId) return;
+                        if (e && (e.error === 'interrupted' || e.error === 'canceled')) return;
+                        state.isSpeaking = false;
+                        updateSpeakButtonUI(false);
+                    };
+
+                    window.speechSynthesis.speak(utterance);
                 };
 
-                window.speechSynthesis.speak(utterance);
+                speakNext(0);
             } catch (e) {
+                state.isSpeaking = false;
+                updateSpeakButtonUI(false);
                 showToast('無法啟動語音朗讀，請確認手機未靜音', '🔊');
             }
         }
 
         function stopSpeaking() {
+            state.speechSessionId++;
             if ('speechSynthesis' in window) {
                 try {
                     window.speechSynthesis.cancel();
@@ -2609,6 +2989,8 @@ ${levelRubric}
             textarea.setAttribute('readonly', '');
             textarea.style.position = 'fixed';
             textarea.style.top = '-9999px';
+            textarea.style.left = '-9999px';
+            textarea.style.fontSize = '16px'; // 避免 iOS Safari 複製時觸發畫面自動放大
             textarea.style.opacity = '0';
             document.body.appendChild(textarea);
             textarea.focus();
@@ -2633,27 +3015,44 @@ ${levelRubric}
         function saveToHistory(data) {
             try {
                 let history = JSON.parse(localStorage.getItem('essayHelperHistory') || '[]');
-                history.unshift(data);
-                if (history.length > 12) history = history.slice(0, 12);
+                if (!Array.isArray(history)) history = [];
+                const cleanItems = (data.items || [])
+                    .filter(it => it && !it._error)
+                    .map(it => ({ ...it, convertingMode: null }));
+                const cleanRecord = {
+                    ...data,
+                    items: cleanItems,
+                    analysisLoading: false,
+                    meta: { ...(data.meta || {}), count: cleanItems.length }
+                };
+                history.unshift(cleanRecord);
+                if (history.length > 20) history = history.slice(0, 20);
                 localStorage.setItem('essayHelperHistory', JSON.stringify(history));
                 loadHistoryList();
-            } catch (e) {
-                // 無痕模式儲存受限時安靜忽略
-            }
+            } catch (e) {}
         }
 
-        // 當使用者在同篇轉換其他呈現模式或事後補生分析時，同步更新最新一筆歷史紀錄
+        // 當使用者在同篇轉換其他呈現模式或事後補生分析時，精準同步更新對應的那一筆歷史紀錄
         function updateLatestHistoryRecord() {
             try {
                 if (!state.generatedData) return;
                 const history = JSON.parse(localStorage.getItem('essayHelperHistory') || '[]');
                 if (!Array.isArray(history) || history.length === 0) return;
-                const latest = history[0];
-                if (latest && latest.topic === state.generatedData.topic && latest.meta?.timestamp === state.generatedData.meta?.timestamp) {
+
+                let matchIdx = -1;
+                if (state.generatedData.id) {
+                    matchIdx = history.findIndex(h => h && h.id === state.generatedData.id);
+                }
+                if (matchIdx === -1) {
+                    matchIdx = history.findIndex(h =>
+                        h && h.topic === state.generatedData.topic && h.meta?.timestamp === state.generatedData.meta?.timestamp
+                    );
+                }
+                if (matchIdx !== -1) {
                     const cleanItems = state.generatedData.items
                         .filter(it => it && !it._error)
                         .map(it => ({ ...it, convertingMode: null }));
-                    history[0] = {
+                    history[matchIdx] = {
                         ...state.generatedData,
                         items: cleanItems,
                         analysisLoading: false,
@@ -2705,22 +3104,22 @@ ${levelRubric}
                             ${firstAngle ? `<div class="text-xs font-bold text-amber-800 truncate">切入：${firstAngle}</div>` : ''}
                             <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-gray-500">
                                 ${grade ? `<span class="bg-white px-2 py-0.5 rounded-lg border border-orange-100 text-amber-800">${grade}</span>` : ''}
-                                ${wordCount ? `<span class="bg-white px-2 py-0.5 rounded-lg border border-orange-100">約 ${wordCount} 字</span>` : ''}
-                                ${modeName ? `<span class="bg-sky-50 text-sky-700 px-2 py-0.5 rounded-lg">${modeName}</span>` : ''}
-                                ${count > 1 ? `<span>共 ${count} 篇</span>` : ''}
+                                ${wordCount ? `<span class="bg-white px-2 py-0.5 rounded-lg border border-orange-100">${wordCount}字</span>` : ''}
+                                ${modeName ? `<span class="bg-white px-2 py-0.5 rounded-lg border border-orange-100">${modeName}</span>` : ''}
+                                ${count > 1 ? `<span class="bg-white px-2 py-0.5 rounded-lg border border-orange-100">${count}篇</span>` : ''}
+                                ${timestamp ? `<span class="text-gray-400">${timestamp}</span>` : ''}
                             </div>
-                            ${timestamp ? `<div class="text-[11px] text-gray-400 font-medium">${timestamp}</div>` : ''}
                         </div>
                         <button type="button" onclick="event.stopPropagation(); deleteHistoryItem(${idx})" title="刪除此筆紀錄"
                             class="shrink-0 w-8 h-8 rounded-xl text-gray-400 hover:text-red-500 hover:bg-red-50 flex items-center justify-center transition">
-                            <i class="fa-regular fa-trash-can text-sm"></i>
+                            <i class="fa-solid fa-trash-can text-xs"></i>
                         </button>
                     </div>
                 `;
             }).join('');
         }
 
-        // 點選單筆歷史紀錄時重新載入至主畫面
+        // 點選單筆歷史紀錄時重新載入至主畫面（並同步清理舊版格式與更新上方表單條件）
         function loadHistoryItem(idx) {
             try {
                 const history = JSON.parse(localStorage.getItem('essayHelperHistory') || '[]');
@@ -2734,9 +3133,24 @@ ${levelRubric}
                 state.generatedData = {
                     ...record,
                     analysisLoading: false,
-                    items: record.items.map(it => ({ ...it, convertingMode: null }))
+                    items: record.items.map(it => normalizeParsedItem({ ...it, convertingMode: null }))
                 };
                 state.activeTabIndex = 0;
+
+                // 同步還原題目與設定條件，方便老師接著按「同題目換個新角度」或微調條件
+                const topicEl = document.getElementById('essayTopic');
+                if (topicEl && record.topic) topicEl.value = record.topic;
+                if (record.meta?.grade) {
+                    state.grade = record.meta.grade;
+                    renderGradeButtons();
+                }
+                if (record.meta?.wordCount) {
+                    const wordInput = document.getElementById('wordCount');
+                    if (wordInput) wordInput.value = record.meta.wordCount;
+                }
+                if (record.meta?.mode && modeNameMap[record.meta.mode]) {
+                    selectMode(record.meta.mode);
+                }
 
                 document.getElementById('historyModal').classList.add('hidden');
                 resetClearHistoryConfirm();
@@ -2792,16 +3206,18 @@ ${levelRubric}
             }
         }
 
-        // 安全渲染 Markdown（即使外部 marked 套件離線也能正常排版）
+        // 安全渲染 Markdown（防範 HTML 注入，即使外部 marked 套件離線也能正常排版）
         function renderSafeMarkdown(mdText) {
-            const safeSource = escapeHtml(normalizeLineBreaks(mdText || ''));
+            const safeSource = normalizeLineBreaks(mdText || '')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
             if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
-                return marked.parse(safeSource);
+                return marked.parse(safeSource).replace(/href\s*=\s*["']\s*javascript:/gi, 'href="#');
             }
             return safeSource
                 .replace(/^### (.*$)/gim, '<h3>$1</h3>')
                 .replace(/^## (.*$)/gim, '<h2>$1</h2>')
-                .replace(/\*\*(.*?)\*\*/gim, '<strong>$1</strong>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
                 .replace(/\n/g, '<br>');
         }
 
